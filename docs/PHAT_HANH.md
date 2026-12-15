@@ -6,8 +6,8 @@ Các lệnh `flutter` chạy trong thư mục `mobile/`, các lệnh máy chủ 
 
 | # | Việc | Ở đâu |
 |---|------|-------|
-| 1 | Đổi `applicationId` sang tên miền công ty, ví dụ `vn.tencongty.skinai`. **Sau khi đã phát hành thì không đổi được nữa.** | `mobile/android/app/build.gradle.kts` |
-| 2 | Đổi Bundle ID iOS cho khớp (`com.example.skinApp`) | Xcode → Runner → Signing |
+| 1 | ~~Mã định danh app~~ — đã đặt `vn.iclever.skinai` cho Android và iOS. **Không được đổi sau khi phát hành.** Trên iOS cần đăng ký App ID này trong tài khoản Apple Developer của công ty rồi chọn Team trong Xcode → Runner → Signing. | `mobile/android/app/build.gradle.kts`, Xcode |
+| 2 | Đăng ký tài khoản nhà phát triển đứng tên Công ty Cổ phần Iclever: Google Play Console (tài khoản tổ chức, cần mã số D-U-N-S) và Apple Developer Program (tổ chức, cần D-U-N-S) | play.google.com/console, developer.apple.com |
 | 3 | Thay danh mục sản phẩm mẫu bằng sản phẩm thật, đã có quyền dùng tên thương hiệu | `mobile/lib/data/product_catalog.dart` |
 | 4 | Nhờ người có chuyên môn da liễu duyệt nội dung gợi ý | `mobile/lib/models/skin_condition.dart` |
 | 5 | Nhờ pháp chế duyệt nội dung quyền riêng tư, thêm thông tin liên hệ, đăng chính sách lên một URL công khai (cả hai store đều yêu cầu) | `mobile/lib/screens/info_screens.dart` |

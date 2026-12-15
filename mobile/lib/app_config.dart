@@ -11,6 +11,8 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'Skin AI';
+  static const String companyName = 'Công ty Cổ phần Iclever';
+  static const String companyWebsite = 'iclever.vn';
 
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 

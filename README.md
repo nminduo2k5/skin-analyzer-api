@@ -1,6 +1,6 @@
 # Skin AI
 
-Ứng dụng di động phân tích da bằng AI: người dùng chụp ảnh khuôn mặt, máy chủ chạy mô hình YOLO phát hiện 8 loại vấn đề da (da sạm, đồi mồi, lão hóa, lỗ chân lông to, mao mạch, mụn trứng cá, nám, tàn nhang), ứng dụng hiển thị kết quả, gợi ý chăm sóc và theo dõi thay đổi theo thời gian.
+Ứng dụng di động phân tích da bằng AI của **Công ty Cổ phần Iclever** (`vn.iclever.skinai`): người dùng chụp ảnh khuôn mặt, máy chủ chạy mô hình YOLO phát hiện 8 loại vấn đề da (da sạm, đồi mồi, lão hóa, lỗ chân lông to, mao mạch, mụn trứng cá, nám, tàn nhang), ứng dụng hiển thị kết quả, gợi ý chăm sóc và theo dõi thay đổi theo thời gian.
 
 > Kết quả chỉ mang tính tham khảo, không phải chẩn đoán y khoa.
 

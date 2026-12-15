@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
+            VALUE "CompanyName", "Iclever JSC" "\0"
             VALUE "FileDescription", "skin_app" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "skin_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Iclever JSC. All rights reserved." "\0"
             VALUE "OriginalFilename", "skin_app.exe" "\0"
             VALUE "ProductName", "skin_app" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

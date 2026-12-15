@@ -1,4 +1,4 @@
-package com.example.skin_app
+package vn.iclever.skinai
 
 import io.flutter.embedding.android.FlutterActivity
 
