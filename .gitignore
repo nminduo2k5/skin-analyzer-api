@@ -1,0 +1,29 @@
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Bí mật — KHÔNG BAO GIỜ commit
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+*.p12
+*.mobileprovision
+
+# Server
+server/models/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Trọng số / dữ liệu lớn (dùng GitHub Release, xem server/scripts/download_model.sh)
+*.pt
+*.pth
+*.onnx
+*.tflite
