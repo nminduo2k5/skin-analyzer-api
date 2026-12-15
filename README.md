@@ -14,6 +14,8 @@ docs/     Hướng dẫn phát hành
 
 ## Chạy thử trên máy
 
+Hướng dẫn đầy đủ (Chrome, máy ảo, điện thoại thật qua Wi-Fi, kịch bản demo, gỡ lỗi): [docs/DEMO_LOCAL.md](docs/DEMO_LOCAL.md). Tóm tắt:
+
 **Máy chủ** (Python 3.10+):
 
 ```bash
