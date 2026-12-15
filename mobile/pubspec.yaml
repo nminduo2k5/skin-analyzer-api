@@ -1,5 +1,5 @@
 name: skin_app
-description: "Skin AI - phân tích da bằng AI."
+description: "Clever Skincare - phân tích da bằng AI."
 publish_to: 'none'
 
 # build-name+build-number. Tăng build-number (sau dấu +) cho mỗi lần phát hành

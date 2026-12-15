@@ -1,4 +1,4 @@
-"""Máy chủ phân tích da cho ứng dụng Skin AI.
+"""Máy chủ phân tích da cho ứng dụng Clever Skincare.
 
 Chạy thử trên máy:   python api_server.py
 Chạy bản phát hành:  gunicorn -w 1 --threads 2 --timeout 120 -b 0.0.0.0:$PORT api_server:app

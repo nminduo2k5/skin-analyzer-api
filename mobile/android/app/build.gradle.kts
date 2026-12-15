@@ -40,7 +40,7 @@ android {
     }
 
     defaultConfig {
-        // Tên miền đảo ngược của Công ty Cổ phần Iclever (iclever.vn).
+        // Tên miền đảo ngược của Công ty Cổ phần iClever (iclever.vn).
         // KHÔNG ĐƯỢC ĐỔI sau khi đã phát hành lên Google Play.
         applicationId = "vn.iclever.skinai"
         // You can update the following values to match your application needs.
