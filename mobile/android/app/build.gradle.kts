@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.skin_app"
+    namespace = "vn.iclever.skinai"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -40,10 +40,9 @@ android {
     }
 
     defaultConfig {
-        // CẦN ĐỔI TRƯỚC KHI LÊN CỬA HÀNG: Google Play từ chối "com.example.*".
-        // Dùng tên miền đảo ngược của công ty, ví dụ "vn.tencongty.skinai".
-        // Không đổi được sau khi đã phát hành.
-        applicationId = "com.example.skin_app"
+        // Tên miền đảo ngược của Công ty Cổ phần Iclever (iclever.vn).
+        // KHÔNG ĐƯỢC ĐỔI sau khi đã phát hành lên Google Play.
+        applicationId = "vn.iclever.skinai"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

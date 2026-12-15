@@ -237,6 +237,11 @@ class AboutScreen extends StatelessWidget {
                 'so sánh giữa các ảnh chụp trong điều kiện giống nhau.',
           ),
           _InfoSection(
+            icon: LucideIcons.building,
+            title: 'Nhà phát triển',
+            body: '${AppConfig.companyName}\n${AppConfig.companyWebsite}',
+          ),
+          _InfoSection(
             icon: LucideIcons.stethoscope,
             title: 'Không phải thiết bị y tế',
             body:
