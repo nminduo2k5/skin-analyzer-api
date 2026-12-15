@@ -1,4 +1,4 @@
-# Chạy demo Skin AI trên máy local
+# Chạy demo Clever Skincare trên máy local
 
 Hướng dẫn này dành cho máy Windows. Chạy demo cần hai phần chạy cùng lúc:
 

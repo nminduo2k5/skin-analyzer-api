@@ -1,6 +1,6 @@
 {
-    "name": "skin_app",
-    "short_name": "skin_app",
+    "name": "Clever Skincare",
+    "short_name": "Clever Skincare",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,6 +1,6 @@
-# Skin AI
+# Clever Skincare
 
-Ứng dụng di động phân tích da bằng AI của **Công ty Cổ phần Iclever** (`vn.iclever.skinai`): người dùng chụp ảnh khuôn mặt, máy chủ chạy mô hình YOLO phát hiện 8 loại vấn đề da (da sạm, đồi mồi, lão hóa, lỗ chân lông to, mao mạch, mụn trứng cá, nám, tàn nhang), ứng dụng hiển thị kết quả, gợi ý chăm sóc và theo dõi thay đổi theo thời gian.
+Ứng dụng di động phân tích da bằng AI của **Công ty Cổ phần iClever** (thương hiệu CleverLab) (`vn.iclever.skinai`): người dùng chụp ảnh khuôn mặt, máy chủ chạy mô hình YOLO phát hiện 8 loại vấn đề da (da sạm, đồi mồi, lão hóa, lỗ chân lông to, mao mạch, mụn trứng cá, nám, tàn nhang), ứng dụng hiển thị kết quả, gợi ý chăm sóc và theo dõi thay đổi theo thời gian.
 
 > Kết quả chỉ mang tính tham khảo, không phải chẩn đoán y khoa.
 
@@ -9,7 +9,8 @@
 ```
 mobile/   Ứng dụng Flutter (Android, iOS)
 server/   API Flask chạy mô hình YOLO
-docs/     Hướng dẫn phát hành
+landing/  Landing page tĩnh cho clever-skincare.iclever.vn
+docs/     Hướng dẫn phát hành, demo
 ```
 
 ## Chạy thử trên máy
