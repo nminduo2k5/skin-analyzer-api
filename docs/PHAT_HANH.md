@@ -10,7 +10,7 @@ Các lệnh `flutter` chạy trong thư mục `mobile/`, các lệnh máy chủ 
 | 2 | Đăng ký tài khoản nhà phát triển đứng tên Công ty Cổ phần Iclever: Google Play Console (tài khoản tổ chức, cần mã số D-U-N-S) và Apple Developer Program (tổ chức, cần D-U-N-S) | play.google.com/console, developer.apple.com |
 | 3 | Thay danh mục sản phẩm mẫu bằng sản phẩm thật, đã có quyền dùng tên thương hiệu | `mobile/lib/data/product_catalog.dart` |
 | 4 | Nhờ người có chuyên môn da liễu duyệt nội dung gợi ý | `mobile/lib/models/skin_condition.dart` |
-| 5 | Nhờ pháp chế duyệt nội dung quyền riêng tư, thêm thông tin liên hệ, đăng chính sách lên một URL công khai (cả hai store đều yêu cầu) | `mobile/lib/screens/info_screens.dart` |
+| 5 | Nhờ pháp chế duyệt nội dung quyền riêng tư, thêm thông tin liên hệ, đăng chính sách lên một URL công khai (cả hai store đều yêu cầu), ví dụ trên landing page `skin-ai.iclever.vn` theo cách đặt tên các sản phẩm khác của công ty | `mobile/lib/screens/info_screens.dart` |
 | 6 | Thay icon và splash mặc định của Flutter | `mobile/android/app/src/main/res/mipmap-*`, `mobile/ios/Runner/Assets.xcassets` |
 | 7 | Triển khai máy chủ API có HTTPS (mục 3) | `server/` |
 
