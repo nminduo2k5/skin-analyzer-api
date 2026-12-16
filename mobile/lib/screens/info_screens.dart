@@ -127,7 +127,9 @@ class PrivacyInfoScreen extends StatelessWidget {
             title: 'Quyền truy cập',
             body:
                 'Ứng dụng chỉ mở máy ảnh hoặc thư viện ảnh khi bạn chủ động '
-                'chọn chụp hoặc chọn ảnh, và chỉ nhận đúng tấm ảnh bạn chọn.',
+                'chọn chụp hoặc chọn ảnh, và chỉ nhận đúng tấm ảnh bạn chọn. '
+                'Ứng dụng chỉ ghi vào thư viện ảnh khi bạn bấm "Lưu ảnh"; ảnh '
+                'đã lưu ra thư viện không bị xoá khi xoá lịch sử hay gỡ ứng dụng.',
           ),
           const _InfoSection(
             icon: LucideIcons.stethoscope,

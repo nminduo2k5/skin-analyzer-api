@@ -49,5 +49,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Clever Skincare cần quyền thêm ảnh để lưu ảnh kết quả phân tích vào thư viện ảnh của bạn.</string>
 </dict>
 </plist>

@@ -175,6 +175,27 @@ void main() {
     expect(find.textContaining('Chưa có lần phân tích nào'), findsOneWidget);
   });
 
+  testWidgets('nút lưu ảnh báo lỗi rõ ràng khi ảnh không còn', (tester) async {
+    await pumpApp(
+      tester,
+      stored: consented,
+      history: [
+        entry(90, DateTime.now(), const [
+          Detection(classId: 6, name: 'Nám', count: 5),
+        ]),
+      ],
+    );
+
+    await tester.ensureVisible(find.text('Phân tích da'));
+    await tester.tap(find.text('Phân tích da'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Lưu ảnh về máy'), findsOneWidget);
+    await tester.tap(find.text('Lưu ảnh gốc'));
+    await tester.pump();
+    expect(find.text('Ảnh không còn trên thiết bị.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('lưu hồ sơ và rút lại đồng ý', (tester) async {
     final (prefs, repo) = await pumpApp(
       tester,

@@ -46,7 +46,14 @@ CI (GitHub Actions) chạy các lệnh trên cho mọi pull request và mọi co
 
 ## Mô hình
 
-Trọng số (`best.pt`, ~114MB) không nằm trong git mà được đính kèm vào [GitHub Release](../../releases) với tag `model-vN`. Khi huấn luyện lại mô hình, tạo release mới `model-v2`, `model-v3`... kèm tệp `best.pt.sha256`, không ghi đè bản cũ.
+Trọng số (`best.pt`, ~113MB) không nằm trong git mà được đính kèm vào [GitHub Release](../../releases) với tag `model-vN`. Khi huấn luyện lại mô hình, tạo release mới (`model-v3`, `model-v4`...) kèm tệp `best.pt.sha256`, không ghi đè bản cũ.
+
+| Tag | Kiến trúc | Huấn luyện | Tập kiểm định (P / R / mAP50 / mAP50-95) |
+|---|---|---|---|
+| `model-v2` (đang dùng) | YOLO26x, 58,8 triệu tham số | 640px, 110 epoch, ultralytics 8.4.4 | 0,839 / 0,790 / 0,845 / 0,630 |
+| `model-v1` | YOLO11x, 56,9 triệu tham số | 640px, 100 epoch | — |
+
+`model-v2` chạy được với `ultralytics==8.3.241` đang ghim trong `server/requirements.txt` (đã thử trên ảnh tập test).
 
 Thứ tự lớp trong `server/api_server.py` (`CLASSES`) phải khớp với `mobile/lib/models/skin_condition.dart`.
 

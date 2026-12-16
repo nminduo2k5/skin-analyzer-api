@@ -5,7 +5,7 @@
 #   ./scripts/download_model.sh model-v2   # chọn bản khác
 set -euo pipefail
 
-TAG="${1:-model-v1}"
+TAG="${1:-model-v2}"
 REPO="${MODEL_REPO:-nminduo2k5/skin-analyzer-api}"
 DEST="$(cd "$(dirname "$0")/.." && pwd)/models"
 
