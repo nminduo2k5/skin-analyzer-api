@@ -5,11 +5,18 @@ Mặc định chạy trên SQLite trong bộ nhớ. Chạy trên PostgreSQL:
 """
 
 import os
+import secrets
 
 import pytest
 from flask import Flask
 
 import accounts
+
+# Mật khẩu sinh lúc chạy test, không viết cứng trong mã.
+PW = secrets.token_urlsafe(12)
+PW_NEW = secrets.token_urlsafe(12)
+PW_WRONG = secrets.token_urlsafe(12)
+PW_SHORT = secrets.token_urlsafe(3)[:4]
 
 
 @pytest.fixture()
@@ -24,7 +31,7 @@ def client():
         yield c
 
 
-def _register(client, email="an@example.com", password="matkhau123", **extra):
+def _register(client, email="an@example.com", password=PW, **extra):
     return client.post("/auth/register", json={"email": email, "password": password, **extra})
 
 
@@ -50,7 +57,7 @@ def test_register_login_me(client):
     assert body["user"]["name"] == "An"
     assert "password" not in str(body["user"])
 
-    r = client.post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"})
+    r = client.post("/auth/login", json={"email": "an@example.com", "password": PW})
     assert r.status_code == 200
     token = r.get_json()["token"]
     assert client.get("/me", headers=_auth(token)).get_json()["user"]["email"] == "an@example.com"
@@ -61,15 +68,15 @@ def test_password_is_hashed_and_token_not_stored(client):
     with accounts._engine.connect() as conn:
         user = conn.execute(accounts.select(accounts.users)).one()
         session = conn.execute(accounts.select(accounts.sessions)).one()
-    assert "matkhau123" not in user.password_hash
+    assert PW not in user.password_hash
     assert session.token_hash != token
 
 
 @pytest.mark.parametrize(
     "payload, code",
     [
-        ({"email": "khong-phai-email", "password": "matkhau123"}, "invalid_email"),
-        ({"email": "a@b.vn", "password": "ngan"}, "weak_password"),
+        ({"email": "khong-phai-email", "password": PW}, "invalid_email"),
+        ({"email": "a@b.vn", "password": PW_SHORT}, "weak_password"),
         ({"email": "a@b.vn", "password": 12345678}, "weak_password"),
     ],
 )
@@ -88,8 +95,8 @@ def test_duplicate_email(client):
 
 def test_wrong_password_same_message_as_unknown_email(client):
     _register(client)
-    a = client.post("/auth/login", json={"email": "an@example.com", "password": "sai-mat-khau"})
-    b = client.post("/auth/login", json={"email": "ai@example.com", "password": "sai-mat-khau"})
+    a = client.post("/auth/login", json={"email": "an@example.com", "password": PW_WRONG})
+    b = client.post("/auth/login", json={"email": "ai@example.com", "password": PW_WRONG})
     assert a.status_code == b.status_code == 401
     assert a.get_json() == b.get_json()
 
@@ -97,8 +104,8 @@ def test_wrong_password_same_message_as_unknown_email(client):
 def test_login_lockout_after_repeated_failures(client):
     _register(client)
     for _ in range(accounts.LOGIN_MAX_FAILS):
-        client.post("/auth/login", json={"email": "an@example.com", "password": "sai-mat-khau"})
-    r = client.post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"})
+        client.post("/auth/login", json={"email": "an@example.com", "password": PW_WRONG})
+    r = client.post("/auth/login", json={"email": "an@example.com", "password": PW})
     assert r.status_code == 429
 
 
@@ -195,23 +202,23 @@ def test_sync_rejects_invalid_items(client, bad):
 
 def test_change_password_logs_out_other_sessions(client):
     t1 = _register(client).get_json()["token"]
-    t2 = client.post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"}).get_json()["token"]
-    r = client.post("/me/password", headers=_auth(t1), json={"current_password": "sai", "new_password": "matkhaumoi1"})
+    t2 = client.post("/auth/login", json={"email": "an@example.com", "password": PW}).get_json()["token"]
+    r = client.post("/me/password", headers=_auth(t1), json={"current_password": PW_WRONG, "new_password": PW_NEW})
     assert r.status_code == 403
     r = client.post(
-        "/me/password", headers=_auth(t1), json={"current_password": "matkhau123", "new_password": "matkhaumoi1"}
+        "/me/password", headers=_auth(t1), json={"current_password": PW, "new_password": PW_NEW}
     )
     assert r.status_code == 200
     assert client.get("/me", headers=_auth(t1)).status_code == 200
     assert client.get("/me", headers=_auth(t2)).status_code == 401
-    assert client.post("/auth/login", json={"email": "an@example.com", "password": "matkhaumoi1"}).status_code == 200
+    assert client.post("/auth/login", json={"email": "an@example.com", "password": PW_NEW}).status_code == 200
 
 
 def test_delete_account_removes_everything(client):
     token = _register(client).get_json()["token"]
     client.post("/history/sync", headers=_auth(token), json={"items": [_item()]})
-    assert client.delete("/me", headers=_auth(token), json={"password": "sai"}).status_code == 403
-    assert client.delete("/me", headers=_auth(token), json={"password": "matkhau123"}).status_code == 200
+    assert client.delete("/me", headers=_auth(token), json={"password": PW_WRONG}).status_code == 403
+    assert client.delete("/me", headers=_auth(token), json={"password": PW}).status_code == 200
     with accounts._engine.connect() as conn:
         for table in (accounts.users, accounts.sessions, accounts.analyses):
             assert conn.execute(accounts.select(table)).all() == []
@@ -228,6 +235,6 @@ def test_database_down_returns_503_not_crash():
     app = Flask(__name__)
     accounts.init_app(app, "sqlite:///khong_co_thu_muc_nay/x/clever.db")
     assert accounts.status() == "unavailable"
-    r = app.test_client().post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"})
+    r = app.test_client().post("/auth/login", json={"email": "an@example.com", "password": PW})
     assert r.status_code == 503
     assert r.get_json()["code"] == "db_unavailable"
