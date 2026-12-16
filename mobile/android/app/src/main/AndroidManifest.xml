@@ -1,10 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Bản phát hành cần quyền này để gọi máy chủ phân tích. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Lưu ảnh kết quả vào thư viện ảnh: Android 10 trở xuống mới cần quyền này. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"/>
 
     <application
         android:label="Clever Skincare"
         android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

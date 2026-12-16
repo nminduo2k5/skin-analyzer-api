@@ -28,10 +28,10 @@ pip install -r requirements.txt
 
 Bước cài `torch` bản CPU riêng giúp tránh tải bản GPU nặng vài GB.
 
-Tải tệp mô hình `best.pt` (~114MB) từ GitHub Release về `server\models\`:
+Tải tệp mô hình `best.pt` (~113MB) từ GitHub Release về `server\models\`:
 
 ```bat
-gh release download model-v1 --repo nminduo2k5/skin-analyzer-api --pattern best.pt --dir models
+gh release download model-v2 --repo nminduo2k5/skin-analyzer-api --pattern best.pt --dir models
 ```
 
 Nếu máy đã có sẵn tệp `best.pt`, có thể bỏ qua bước tải và trỏ tới tệp đó bằng biến `MODEL_PATH` (xem mục 2).

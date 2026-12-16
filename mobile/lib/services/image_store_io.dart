@@ -2,8 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:gal/gal.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import 'image_export_error.dart';
+
+export 'image_export_error.dart';
 
 class ImageStore {
   ImageStore._();
@@ -38,6 +43,42 @@ class ImageStore {
     await File(p.join(dir, name)).writeAsBytes(bytes, flush: true);
     return name;
   }
+
+  /// Lưu một bản sao của ảnh vào thư viện ảnh của máy (album "Clever Skincare").
+  ///
+  /// [fileName] chỉ dùng trên web; trên điện thoại tên tệp do hệ thống đặt.
+  static Future<void> exportToDevice(
+    String key, {
+    required String fileName,
+  }) async {
+    final path = _resolve(key);
+    if (path == null || !await File(path).exists()) {
+      throw const ImageExportException('Ảnh không còn trên thiết bị.');
+    }
+    try {
+      if (!await Gal.hasAccess(toAlbum: true) &&
+          !await Gal.requestAccess(toAlbum: true)) {
+        throw const ImageExportException(
+          'Ứng dụng chưa được cấp quyền lưu ảnh. Hãy bật quyền Ảnh trong Cài đặt.',
+        );
+      }
+      await Gal.putImage(path, album: exportAlbum);
+    } on GalException catch (e) {
+      throw ImageExportException(switch (e.type) {
+        GalExceptionType.accessDenied =>
+          'Ứng dụng chưa được cấp quyền lưu ảnh. Hãy bật quyền Ảnh trong Cài đặt.',
+        GalExceptionType.notEnoughSpace =>
+          'Bộ nhớ máy đã đầy, không lưu được ảnh.',
+        _ => 'Không lưu được ảnh. Vui lòng thử lại.',
+      });
+    } on ImageExportException {
+      rethrow;
+    } catch (_) {
+      throw const ImageExportException('Không lưu được ảnh. Vui lòng thử lại.');
+    }
+  }
+
+  static const exportAlbum = 'Clever Skincare';
 
   static Future<void> delete(String key) async {
     // Không xoá tệp nằm ngoài kho ảnh của ứng dụng.

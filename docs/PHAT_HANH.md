@@ -61,7 +61,7 @@ gunicorn -w 1 --threads 2 --timeout 120 -b 0.0.0.0:5000 api_server:app
 ```
 
 - Cần đặt sau HTTPS (Nginx, Cloudflare, hoặc nền tảng có sẵn TLS như Render/Railway). Bản release Android chặn kết nối http.
-- Mô hình (`best.pt`, ~114MB) chạy trên CPU mất vài giây mỗi ảnh. Nên chọn máy có ít nhất 2GB RAM. Mỗi worker nạp một bản mô hình nên để `-w 1`, cần thêm thì tăng `--threads` hoặc thêm máy.
+- Mô hình (`best.pt`, ~113MB) chạy trên CPU mất vài giây mỗi ảnh. Nên chọn máy có ít nhất 2GB RAM. Mỗi worker nạp một bản mô hình nên để `-w 1`, cần thêm thì tăng `--threads` hoặc thêm máy.
 - Biến môi trường: `MODEL_PATH`, `MAX_UPLOAD_MB` (mặc định 10), `CORS_ORIGINS` (chỉ cần khi chạy bản web).
 - Hiện API **chưa có xác thực**: ai biết URL cũng gọi được. Trước khi mở rộng quy mô nên thêm API key hoặc giới hạn tần suất gọi.
 

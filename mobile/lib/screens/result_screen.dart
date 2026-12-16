@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -30,6 +31,37 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   late bool _showAnnotated = widget.history.annotatedPath.isNotEmpty;
+  bool _saving = false;
+
+  /// Lưu ảnh đang hiển thị (đã đánh dấu hoặc ảnh gốc) về máy.
+  Future<void> _saveImage() async {
+    if (_saving) return;
+    final history = widget.history;
+    final key = _showAnnotated ? history.annotatedPath : history.imagePath;
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(history.createdAt);
+    final kind = _showAnnotated ? 'danh-dau' : 'goc';
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    String message;
+    try {
+      await ImageStore.exportToDevice(
+        key,
+        fileName: 'clever-skincare_${stamp}_$kind.jpg',
+      );
+      message = kIsWeb
+          ? 'Đã tải ảnh xuống.'
+          : 'Đã lưu ảnh vào album "${ImageStore.exportAlbum}".';
+    } on ImageExportException catch (e) {
+      message = e.message;
+    } catch (_) {
+      message = 'Không lưu được ảnh. Vui lòng thử lại.';
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _delete() async {
     final scope = AppScope.of(context);
@@ -57,6 +89,11 @@ class _ResultScreenState extends State<ResultScreen> {
       appBar: AppBar(
         title: const Text('Kết quả phân tích'),
         actions: [
+          IconButton(
+            onPressed: _saving ? null : _saveImage,
+            tooltip: 'Lưu ảnh về máy',
+            icon: const Icon(LucideIcons.download),
+          ),
           IconButton(
             onPressed: _delete,
             tooltip: 'Xoá kết quả này',
@@ -104,6 +141,27 @@ class _ResultScreenState extends State<ResultScreen> {
                             setState(() => _showAnnotated = s.first),
                       ),
                     ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: _saving ? null : _saveImage,
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(LucideIcons.download, size: 18),
+                        label: Text(
+                          _showAnnotated
+                              ? 'Lưu ảnh đã đánh dấu'
+                              : 'Lưu ảnh gốc',
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
