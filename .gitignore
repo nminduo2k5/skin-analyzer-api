@@ -16,6 +16,7 @@ key.properties
 
 # Server
 server/models/
+server/data/
 __pycache__/
 *.pyc
 .venv/
@@ -27,3 +28,6 @@ venv/
 *.pth
 *.onnx
 *.tflite
+
+# Bản build landing (scripts/build_landing.sh)
+build/

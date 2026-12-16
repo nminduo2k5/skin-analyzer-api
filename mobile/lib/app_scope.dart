@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'services/account_service.dart';
 import 'services/app_prefs.dart';
 import 'services/history_repository.dart';
 import 'services/skin_api_client.dart';
@@ -11,12 +12,14 @@ class AppScope extends InheritedWidget {
     required this.prefs,
     required this.history,
     required this.api,
+    required this.account,
     required super.child,
   });
 
   final AppPrefs prefs;
   final HistoryRepository history;
   final SkinApiClient api;
+  final AccountService account;
 
   static AppScope of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppScope>();
@@ -28,5 +31,6 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope oldWidget) =>
       prefs != oldWidget.prefs ||
       history != oldWidget.history ||
-      api != oldWidget.api;
+      api != oldWidget.api ||
+      account != oldWidget.account;
 }

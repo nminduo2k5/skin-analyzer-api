@@ -44,6 +44,8 @@ class ProductsScreen extends StatelessWidget {
                         ? 'Dựa trên lần phân tích gần nhất của bạn'
                         : 'Lần phân tích gần nhất không có vấn đề cần gợi ý riêng'),
             ),
+            const SizedBox(height: 12),
+            const PartnerNote(),
             if (matched.isNotEmpty) ...[
               const SizedBox(height: 14),
               const SectionTitle('Phù hợp với kết quả của bạn'),
@@ -170,6 +172,24 @@ class ProductTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const PartnerBadge(),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        product.partner,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
                   product.desc,
                   style: const TextStyle(
@@ -201,6 +221,46 @@ class ProductTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Nhãn cho biết đây là sản phẩm của đối tác hợp tác (minh bạch quảng cáo).
+class PartnerBadge extends StatelessWidget {
+  const PartnerBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEDD5),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: const Text(
+        'Đối tác',
+        style: TextStyle(
+          color: Color(0xFF9A3412),
+          fontWeight: FontWeight.w800,
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
+}
+
+/// Giải thích nguồn gốc sản phẩm gợi ý.
+class PartnerNote extends StatelessWidget {
+  const PartnerNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      productCatalogIsSample
+          ? 'Danh mục đang được cập nhật: các sản phẩm dưới đây là dữ liệu mẫu.'
+          : 'Sản phẩm do các đối tác hợp tác với Clever Skincare cung cấp. '
+                'Hãy thử trên một vùng da nhỏ trước khi dùng.',
+      style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
     );
   }
 }

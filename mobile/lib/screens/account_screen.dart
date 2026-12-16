@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import 'auth_screen.dart';
 import 'info_screens.dart';
 import 'profile_edit_screen.dart';
 
@@ -84,6 +85,8 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+            const AccountSyncCard(),
             const SizedBox(height: 12),
             WhiteCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

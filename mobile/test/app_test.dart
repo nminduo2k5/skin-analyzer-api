@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skin_app/main.dart';
 import 'package:skin_app/models/analysis_history.dart';
+import 'package:skin_app/services/account_service.dart';
 import 'package:skin_app/services/app_prefs.dart';
 import 'package:skin_app/services/history_repository.dart';
 import 'package:skin_app/services/history_store.dart';
@@ -28,6 +29,13 @@ Future<(AppPrefs, HistoryRepository)> pumpApp(
     await repo.add(h);
   }
   await repo.load();
+  final account = AccountService(
+    storage: await SharedPreferences.getInstance(),
+    history: repo,
+    prefs: prefs,
+    client: MockClient((_) async => http.Response('', 500)),
+    baseUrl: 'https://api.test',
+  );
 
   await tester.pumpWidget(
     SkinAIApp(
@@ -37,6 +45,7 @@ Future<(AppPrefs, HistoryRepository)> pumpApp(
         client: MockClient((_) async => http.Response('', 500)),
         baseUrl: 'https://api.test',
       ),
+      account: account,
     ),
   );
   await tester.pumpAndSettle();
@@ -139,8 +148,15 @@ void main() {
     await tester.ensureVisible(find.text('Mụn trứng cá'));
     await tester.tap(find.text('Mụn trứng cá'));
     await tester.pumpAndSettle();
-    expect(find.text('Gợi ý chăm sóc'), findsOneWidget);
+    // Lời khuyên: thói quen sống → chăm sóc → khi nào đi khám → sản phẩm đối tác.
+    expect(find.text('Thói quen nên có'), findsOneWidget);
+    expect(find.text('Chăm sóc da mỗi ngày'), findsOneWidget);
     expect(find.textContaining('không nặn mụn'), findsOneWidget);
+    expect(find.textContaining('Khi nào nên đi khám'), findsOneWidget);
+    await tester.ensureVisible(find.text('Sản phẩm từ đối tác'));
+    expect(find.text('Sản phẩm từ đối tác'), findsOneWidget);
+    expect(find.text('Tinh chất BHA 2% làm sạch lỗ chân lông'), findsOneWidget);
+    expect(find.text('Đối tác'), findsWidgets);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -180,9 +196,14 @@ void main() {
       tester,
       stored: consented,
       history: [
-        entry(90, DateTime.now(), const [
-          Detection(classId: 6, name: 'Nám', count: 5),
-        ]),
+        AnalysisHistory(
+          imagePath: 'anh_da_bi_xoa.jpg',
+          annotatedPath: '',
+          score: 90,
+          totalIssues: 5,
+          detections: const [Detection(classId: 6, name: 'Nám', count: 5)],
+          createdAt: DateTime.now(),
+        ),
       ],
     );
 
@@ -237,5 +258,50 @@ void main() {
     expect(prefs.consentAccepted, isFalse);
     expect(prefs.name, '');
     expect(find.textContaining('Chào mừng'), findsOneWidget);
+  });
+
+  testWidgets('tab Tài khoản mời đăng nhập để sao lưu, không bắt buộc', (
+    tester,
+  ) async {
+    await pumpApp(tester, stored: consented);
+    await tester.tap(find.text('Tài khoản'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sao lưu lịch sử'), findsOneWidget);
+    await tester.tap(find.text('Sao lưu lịch sử'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đăng nhập'), findsWidgets);
+    expect(
+      find.textContaining('Ảnh khuôn mặt không được tải lên'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập email hợp lệ, ví dụ ten@gmail.com'), findsOneWidget);
+
+    await tester.tap(find.text('Chưa có tài khoản? Tạo tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tên (không bắt buộc)'), findsOneWidget);
+  });
+
+  testWidgets('kết quả tải về từ tài khoản không có ảnh thì ẩn nút lưu ảnh', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      stored: consented,
+      history: [
+        entry(50, DateTime.now(), const [
+          Detection(classId: 6, name: 'Nám', count: 1),
+        ]),
+      ],
+    );
+    await tester.ensureVisible(find.text('Phân tích da'));
+    await tester.tap(find.text('Phân tích da'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Lưu ảnh về máy'), findsNothing);
+    expect(find.text('Lưu ảnh gốc'), findsNothing);
+    expect(find.textContaining('Ảnh chỉ lưu trên máy đã chụp'), findsOneWidget);
   });
 }

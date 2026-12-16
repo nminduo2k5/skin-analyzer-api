@@ -71,8 +71,10 @@ class PrivacyInfoScreen extends StatelessWidget {
     final ok = await confirmDestructive(
       context,
       title: 'Xoá toàn bộ lịch sử?',
-      message:
-          'Tất cả ảnh và kết quả phân tích lưu trên máy sẽ bị xoá vĩnh viễn.',
+      message: scope.account.isSignedIn
+          ? 'Tất cả ảnh và kết quả phân tích trên máy, cùng bản sao lưu trên '
+                'tài khoản, sẽ bị xoá vĩnh viễn.'
+          : 'Tất cả ảnh và kết quả phân tích lưu trên máy sẽ bị xoá vĩnh viễn.',
       confirmLabel: 'Xoá lịch sử',
     );
     if (!ok) return;
@@ -89,12 +91,22 @@ class PrivacyInfoScreen extends StatelessWidget {
       context,
       title: 'Xoá mọi dữ liệu và rút lại đồng ý?',
       message:
-          'Lịch sử, ảnh và hồ sơ của bạn sẽ bị xoá vĩnh viễn. Ứng dụng sẽ quay '
-          'về màn hình chào mừng.',
+          'Lịch sử, ảnh và hồ sơ của bạn sẽ bị xoá vĩnh viễn, kể cả bản sao '
+          'lưu trên tài khoản, và bạn sẽ được đăng xuất. Ứng dụng sẽ quay về '
+          'màn hình chào mừng. Muốn xoá hẳn tài khoản, dùng "Xoá tài khoản" ở '
+          'tab Tài khoản.',
       confirmLabel: 'Xoá tất cả',
     );
     if (!ok) return;
     await scope.history.clear();
+    if (scope.account.isSignedIn) {
+      try {
+        await scope.account.sync();
+      } catch (_) {
+        // Không có mạng: vẫn xoá trên máy và đăng xuất.
+      }
+      await scope.account.logout();
+    }
     navigator.popUntil((route) => route.isFirst);
     await scope.prefs.reset();
   }
@@ -119,8 +131,19 @@ class PrivacyInfoScreen extends StatelessWidget {
             title: 'Dữ liệu lưu trên thiết bị',
             body:
                 'Ảnh gốc, ảnh đã đánh dấu, điểm số và hồ sơ (tên, loại da, năm '
-                'sinh) chỉ được lưu trong bộ nhớ riêng của ứng dụng trên máy '
-                'bạn. Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu này.',
+                'sinh) được lưu trong bộ nhớ riêng của ứng dụng trên máy bạn. '
+                'Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu này.',
+          ),
+          const _InfoSection(
+            icon: LucideIcons.user,
+            title: 'Tài khoản (không bắt buộc)',
+            body:
+                'Nếu bạn đăng nhập, máy chủ của iClever lưu email, mật khẩu đã '
+                'mã hoá một chiều, hồ sơ và kết quả phân tích (điểm, loại vấn '
+                'đề, số vùng, thời gian) để sao lưu và đồng bộ giữa các máy. '
+                'Ảnh khuôn mặt không bao giờ được tải lên tài khoản. Bạn có thể '
+                'xoá tài khoản cùng toàn bộ dữ liệu này bất cứ lúc nào ở tab '
+                'Tài khoản.',
           ),
           const _InfoSection(
             icon: LucideIcons.camera,

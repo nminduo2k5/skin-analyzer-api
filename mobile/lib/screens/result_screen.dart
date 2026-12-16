@@ -6,12 +6,14 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../data/product_catalog.dart';
 import '../models/analysis_history.dart';
 import '../models/skin_condition.dart';
 import '../services/image_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'camera_analysis_screen.dart';
+import 'products_screen.dart';
 
 class ResultScreen extends StatefulWidget {
   final AnalysisHistory history;
@@ -89,11 +91,12 @@ class _ResultScreenState extends State<ResultScreen> {
       appBar: AppBar(
         title: const Text('Kết quả phân tích'),
         actions: [
-          IconButton(
-            onPressed: _saving ? null : _saveImage,
-            tooltip: 'Lưu ảnh về máy',
-            icon: const Icon(LucideIcons.download),
-          ),
+          if (history.hasImage)
+            IconButton(
+              onPressed: _saving ? null : _saveImage,
+              tooltip: 'Lưu ảnh về máy',
+              icon: const Icon(LucideIcons.download),
+            ),
           IconButton(
             onPressed: _delete,
             tooltip: 'Xoá kết quả này',
@@ -121,7 +124,9 @@ class _ResultScreenState extends State<ResultScreen> {
                               : history.imagePath,
                           width: double.infinity,
                           fit: BoxFit.fitWidth,
-                          fallback: const _MissingImage(),
+                          fallback: _MissingImage(
+                            fromOtherDevice: !history.hasImage,
+                          ),
                         ),
                       ),
                     ),
@@ -141,27 +146,29 @@ class _ResultScreenState extends State<ResultScreen> {
                             setState(() => _showAnnotated = s.first),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonalIcon(
-                        onPressed: _saving ? null : _saveImage,
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(LucideIcons.download, size: 18),
-                        label: Text(
-                          _showAnnotated
-                              ? 'Lưu ảnh đã đánh dấu'
-                              : 'Lưu ảnh gốc',
+                    if (history.hasImage) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: _saving ? null : _saveImage,
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(LucideIcons.download, size: 18),
+                          label: Text(
+                            _showAnnotated
+                                ? 'Lưu ảnh đã đánh dấu'
+                                : 'Lưu ảnh gốc',
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -230,7 +237,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 const SectionTitle('Chi tiết phát hiện'),
                 const SizedBox(height: 4),
                 const Text(
-                  'Bấm vào từng mục để xem gợi ý chăm sóc.',
+                  'Bấm vào từng mục để xem thói quen nên có, cách chăm sóc và sản phẩm gợi ý.',
                   style: TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
@@ -262,21 +269,28 @@ class _ResultScreenState extends State<ResultScreen> {
 }
 
 class _MissingImage extends StatelessWidget {
-  const _MissingImage();
+  /// Kết quả tải về từ tài khoản: ảnh chỉ nằm trên máy đã chụp.
+  final bool fromOtherDevice;
+
+  const _MissingImage({this.fromOtherDevice = false});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       height: 200,
       color: AppColors.background,
-      child: const Column(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(LucideIcons.imageOff, size: 40, color: AppColors.faint),
-          SizedBox(height: 8),
+          const Icon(LucideIcons.imageOff, size: 40, color: AppColors.faint),
+          const SizedBox(height: 8),
           Text(
-            'Ảnh không còn trên thiết bị',
-            style: TextStyle(color: AppColors.muted),
+            fromOtherDevice
+                ? 'Ảnh chỉ lưu trên máy đã chụp, không được sao lưu lên tài khoản'
+                : 'Ảnh không còn trên thiết bị',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted),
           ),
         ],
       ),
@@ -325,6 +339,7 @@ class _DetectionCard extends StatelessWidget {
     if (condition == null) {
       return WhiteCard(padding: const EdgeInsets.all(14), child: header);
     }
+    final products = productsFor(detection.classId);
 
     return WhiteCard(
       padding: EdgeInsets.zero,
@@ -341,41 +356,137 @@ class _DetectionCard extends StatelessWidget {
               condition.description,
               style: const TextStyle(color: AppColors.text, height: 1.4),
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'Gợi ý chăm sóc',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: AppColors.text,
-              ),
+            const SizedBox(height: 14),
+            _AdviceGroup(
+              icon: LucideIcons.sun,
+              title: 'Thói quen nên có',
+              items: condition.lifestyle,
+              color: color,
             ),
-            const SizedBox(height: 6),
-            for (final tip in condition.tips)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Icon(LucideIcons.check, size: 14, color: color),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        tip,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          height: 1.4,
-                        ),
+            const SizedBox(height: 12),
+            _AdviceGroup(
+              icon: LucideIcons.droplets,
+              title: 'Chăm sóc da mỗi ngày',
+              items: condition.care,
+              color: color,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    LucideIcons.stethoscope,
+                    size: 16,
+                    color: Color(0xFF92400E),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(
+                            text: 'Khi nào nên đi khám: ',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          TextSpan(text: condition.seeDoctor),
+                        ],
+                      ),
+                      style: const TextStyle(
+                        color: Color(0xFF78350F),
+                        height: 1.4,
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (products.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'Sản phẩm từ đối tác',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
                 ),
               ),
+              const SizedBox(height: 4),
+              const PartnerNote(),
+              const SizedBox(height: 8),
+              for (final product in products)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ProductTile(product: product),
+                ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Một nhóm lời khuyên có tiêu đề và danh sách gạch đầu dòng.
+class _AdviceGroup extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final List<String> items;
+  final Color color;
+
+  const _AdviceGroup({
+    required this.icon,
+    required this.title,
+    required this.items,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(LucideIcons.check, size: 14, color: color),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item,
+                    style: const TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

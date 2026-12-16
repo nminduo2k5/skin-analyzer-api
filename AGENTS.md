@@ -19,7 +19,7 @@ Khi checkout repo ở máy khác không có các thư mục trên, file này v�
 | Phần | Công nghệ |
 |---|---|
 | `mobile/` | Flutter 3.38.5 / Dart 3.10, Android + iOS, state bằng ChangeNotifier + InheritedWidget (`AppScope`), SQLite (`sqflite`), ảnh lưu tệp qua `ImageStore` |
-| `server/` | Python, Flask + ultralytics YOLO (mô hình `model-v2`: YOLO26x), gunicorn |
+| `server/` | Python, Flask + ultralytics (4 mô hình gộp, xem README), gunicorn; tài khoản + lịch sử: SQLAlchemy + PostgreSQL (`accounts.py`, SQLite khi chạy thử) |
 | `landing/` | HTML/CSS tĩnh |
 | CI | GitHub Actions: format, analyze, test Flutter + pytest |
 

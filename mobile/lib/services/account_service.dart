@@ -1,0 +1,407 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../app_config.dart';
+import '../models/analysis_history.dart';
+import 'app_prefs.dart';
+import 'history_repository.dart';
+
+/// Lỗi tài khoản, kèm thông báo đọc được cho người dùng.
+class AccountException implements Exception {
+  /// Mã lỗi của máy chủ (ví dụ `email_taken`) hoặc `network`, `timeout`...
+  final String code;
+  final String message;
+
+  const AccountException(this.code, this.message);
+
+  @override
+  String toString() => 'AccountException($code)';
+}
+
+class AccountUser {
+  final String id;
+  final String email;
+  final String name;
+  final String? skinType;
+  final int? birthYear;
+
+  const AccountUser({
+    required this.id,
+    required this.email,
+    required this.name,
+    this.skinType,
+    this.birthYear,
+  });
+
+  static AccountUser? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final email = raw['email'];
+    if (id is! String || email is! String) return null;
+    final year = raw['birth_year'];
+    return AccountUser(
+      id: id,
+      email: email,
+      name: raw['name'] is String ? raw['name'] as String : '',
+      skinType: raw['skin_type'] is String ? raw['skin_type'] as String : null,
+      birthYear: year is num ? year.toInt() : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'name': name,
+    'skin_type': skinType,
+    'birth_year': birthYear,
+  };
+}
+
+/// Tài khoản (không bắt buộc) để sao lưu và đồng bộ lịch sử giữa các máy.
+///
+/// Chỉ gửi kết quả phân tích và hồ sơ; ảnh không bao giờ rời khỏi máy.
+class AccountService extends ChangeNotifier {
+  AccountService({
+    required SharedPreferences storage,
+    required HistoryRepository history,
+    required AppPrefs prefs,
+    http.Client? client,
+    String? baseUrl,
+  }) : _storage = storage,
+       _history = history,
+       _prefs = prefs,
+       _client = client ?? http.Client(),
+       _baseUrl = baseUrl ?? AppConfig.apiBaseUrl {
+    _token = storage.getString(_kToken);
+    final rawUser = storage.getString(_kUser);
+    if (rawUser != null) {
+      try {
+        _user = AccountUser.tryParse(jsonDecode(rawUser));
+      } on FormatException {
+        _user = null;
+      }
+    }
+    final last = storage.getInt(_kLastSync);
+    _lastSyncAt = last == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(last);
+    history.onAdded = (_) => _syncQuietly();
+    history.onRemoved = (removed) async {
+      if (!isSignedIn) return;
+      final pending = _pendingDeletes..addAll(removed.map((h) => h.uid));
+      await _storage.setStringList(_kPendingDeletes, pending.toList());
+      await _syncQuietly();
+    };
+    prefs.addListener(_onProfileChanged);
+  }
+
+  static const _kToken = 'account_token';
+  static const _kUser = 'account_user';
+  static const _kLastSync = 'account_last_sync';
+  static const _kPendingDeletes = 'account_pending_deletes';
+  static const _timeout = Duration(seconds: 20);
+
+  final SharedPreferences _storage;
+  final HistoryRepository _history;
+  final AppPrefs _prefs;
+  final http.Client _client;
+  final String _baseUrl;
+
+  String? _token;
+  AccountUser? _user;
+  DateTime? _lastSyncAt;
+  bool _syncing = false;
+  String? _syncError;
+  Future<void>? _running;
+  bool _again = false;
+
+  bool get isSignedIn => _token != null && _user != null;
+  AccountUser? get user => _user;
+  DateTime? get lastSyncAt => _lastSyncAt;
+  bool get isSyncing => _syncing;
+
+  /// Lỗi của lần đồng bộ gần nhất, null nếu thành công.
+  String? get syncError => _syncError;
+
+  Set<String> get _pendingDeletes =>
+      (_storage.getStringList(_kPendingDeletes) ?? const []).toSet();
+
+  // ------------------------------------------------------------ tài khoản
+
+  Future<void> register({
+    required String email,
+    required String password,
+    String name = '',
+  }) async {
+    final body = await _call(
+      'POST',
+      '/auth/register',
+      body: {'email': email, 'password': password, 'name': name},
+      authed: false,
+    );
+    await _signedIn(body);
+  }
+
+  Future<void> login({required String email, required String password}) async {
+    final body = await _call(
+      'POST',
+      '/auth/login',
+      body: {'email': email, 'password': password},
+      authed: false,
+    );
+    await _signedIn(body);
+  }
+
+  /// Đăng xuất. Lịch sử trên máy vẫn giữ nguyên.
+  Future<void> logout() async {
+    if (_token != null) {
+      try {
+        await _call('POST', '/auth/logout');
+      } on AccountException {
+        // Không gọi được máy chủ thì vẫn đăng xuất trên máy.
+      }
+    }
+    await _clearSession();
+  }
+
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) async {
+    await _call(
+      'POST',
+      '/me/password',
+      body: {'current_password': current, 'new_password': next},
+    );
+  }
+
+  /// Xoá tài khoản cùng toàn bộ lịch sử trên máy chủ. Lịch sử trên máy giữ nguyên.
+  Future<void> deleteAccount({required String password}) async {
+    await _call('DELETE', '/me', body: {'password': password});
+    await _clearSession();
+  }
+
+  Future<void> _signedIn(Map<String, dynamic> body) async {
+    final token = body['token'];
+    final user = AccountUser.tryParse(body['user']);
+    if (token is! String || user == null) {
+      throw const AccountException(
+        'invalid_response',
+        'Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại.',
+      );
+    }
+    _token = token;
+    await _storage.setString(_kToken, token);
+    await _storage.remove(_kPendingDeletes);
+    await _setUser(user);
+    await _mergeProfile(user);
+    notifyListeners();
+    await _syncQuietly();
+  }
+
+  Future<void> _setUser(AccountUser user) async {
+    _user = user;
+    await _storage.setString(_kUser, jsonEncode(user.toJson()));
+  }
+
+  Future<void> _clearSession() async {
+    _token = null;
+    _user = null;
+    _lastSyncAt = null;
+    _syncError = null;
+    await _storage.remove(_kToken);
+    await _storage.remove(_kUser);
+    await _storage.remove(_kLastSync);
+    await _storage.remove(_kPendingDeletes);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ hồ sơ
+
+  /// Lần đầu đăng nhập: hồ sơ trên tài khoản được ưu tiên; tài khoản chưa có
+  /// hồ sơ thì lấy hồ sơ đang có trên máy.
+  Future<void> _mergeProfile(AccountUser user) async {
+    final remoteEmpty =
+        user.name.isEmpty && user.skinType == null && user.birthYear == null;
+    if (remoteEmpty) {
+      await _pushProfile();
+    } else {
+      await _prefs.saveProfile(
+        name: user.name,
+        skinType: user.skinType,
+        birthYear: user.birthYear,
+      );
+    }
+  }
+
+  void _onProfileChanged() {
+    final u = _user;
+    if (!isSignedIn || u == null) return;
+    if (u.name == _prefs.name &&
+        u.skinType == _prefs.skinType &&
+        u.birthYear == _prefs.birthYear) {
+      return;
+    }
+    unawaited(_pushProfile().catchError((_) {}));
+  }
+
+  Future<void> _pushProfile() async {
+    final body = await _call(
+      'PATCH',
+      '/me',
+      body: {
+        'name': _prefs.name,
+        'skin_type': _prefs.skinType,
+        'birth_year': _prefs.birthYear,
+      },
+    );
+    final user = AccountUser.tryParse(body['user']);
+    if (user != null) await _setUser(user);
+  }
+
+  // ------------------------------------------------------------ đồng bộ
+
+  /// Đồng bộ lịch sử với tài khoản. Ném [AccountException] nếu thất bại.
+  /// Gọi khi đang đồng bộ thì chạy thêm một lượt sau lượt hiện tại.
+  Future<void> sync() async {
+    if (!isSignedIn) return;
+    if (_running != null) {
+      _again = true;
+      return _running;
+    }
+    final completer = Completer<void>();
+    _running = completer.future;
+    // Lỗi được báo qua giá trị trả về của sync(), không qua _running.
+    completer.future.catchError((_) {});
+    _syncing = true;
+    notifyListeners();
+    try {
+      do {
+        _again = false;
+        await _syncOnce();
+      } while (_again && isSignedIn);
+      _syncError = null;
+      completer.complete();
+    } on AccountException catch (e) {
+      _syncError = e.message;
+      completer.completeError(e);
+      rethrow;
+    } finally {
+      _syncing = false;
+      _running = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _syncQuietly() async {
+    try {
+      await sync();
+    } on AccountException {
+      // Đã lưu vào syncError; thử lại ở lần sau.
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    final pending = _pendingDeletes;
+    final items = _history.items
+        .where((h) => !pending.contains(h.uid))
+        .take(1000)
+        .map((h) => h.toSyncJson())
+        .toList();
+    final body = await _call(
+      'POST',
+      '/history/sync',
+      body: {'items': items, 'deleted': pending.take(1000).toList()},
+    );
+    final remaining = _pendingDeletes.difference(pending.take(1000).toSet());
+    await _storage.setStringList(_kPendingDeletes, remaining.toList());
+
+    final remote = body['items'] is List ? body['items'] as List : const [];
+    final deleted = body['deleted'] is List
+        ? body['deleted'] as List
+        : const [];
+    await _history.applyRemote(
+      items: remote
+          .map(AnalysisHistory.tryParseSync)
+          .whereType<AnalysisHistory>()
+          .toList(),
+      deletedUids: deleted.whereType<String>().toSet(),
+    );
+    _lastSyncAt = DateTime.now();
+    await _storage.setInt(_kLastSync, _lastSyncAt!.millisecondsSinceEpoch);
+  }
+
+  // ------------------------------------------------------------ HTTP
+
+  Future<Map<String, dynamic>> _call(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    bool authed = true,
+  }) async {
+    if (_baseUrl.isEmpty) {
+      throw const AccountException(
+        'not_configured',
+        'Dịch vụ tài khoản chưa được cấu hình. Vui lòng liên hệ bộ phận hỗ trợ.',
+      );
+    }
+    final request = http.Request(method, Uri.parse('$_baseUrl$path'))
+      ..headers['Content-Type'] = 'application/json';
+    if (authed && _token != null) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+    if (body != null) request.body = jsonEncode(body);
+
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(
+        await _client.send(request).timeout(_timeout),
+      );
+    } on TimeoutException {
+      throw const AccountException(
+        'timeout',
+        'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+      );
+    } catch (_) {
+      throw const AccountException(
+        'network',
+        'Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng rồi thử lại.',
+      );
+    }
+
+    Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      decoded = null;
+    }
+    final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+
+    if (response.statusCode >= 200 && response.statusCode < 300) return map;
+
+    final code = map['code'] is String ? map['code'] as String : 'server';
+    if (authed && response.statusCode == 401) {
+      await _clearSession();
+      throw const AccountException(
+        'unauthorized',
+        'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+      );
+    }
+    final message = map['error'] is String
+        ? map['error'] as String
+        : 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.';
+    throw AccountException(code, message);
+  }
+
+  @override
+  void dispose() {
+    _prefs.removeListener(_onProfileChanged);
+    _history.onAdded = null;
+    _history.onRemoved = null;
+    super.dispose();
+  }
+}

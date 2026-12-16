@@ -35,6 +35,10 @@ flutter run                      # máy ảo Android tự trỏ tới http://10.
 flutter run --dart-define=API_BASE_URL=https://xxxx.ngrok-free.app   # điện thoại thật
 ```
 
+## Tài khoản và lịch sử
+
+Đăng nhập là không bắt buộc. Người dùng đăng nhập (email + mật khẩu) thì hồ sơ và kết quả phân tích được sao lưu, đồng bộ giữa các máy; **ảnh không bao giờ được tải lên**, chỉ nằm trên máy đã chụp. Server: `server/accounts.py` (PostgreSQL qua `DATABASE_URL`, mặc định SQLite khi chạy thử), danh sách API ở đầu tệp. App: `mobile/lib/services/account_service.dart`, màn hình `auth_screen.dart`.
+
 ## Kiểm thử
 
 ```bash
@@ -50,12 +54,15 @@ Trọng số (`best.pt`, ~113MB) không nằm trong git mà được đính kèm
 
 | Tag | Kiến trúc | Huấn luyện | Tập kiểm định (P / R / mAP50 / mAP50-95) |
 |---|---|---|---|
-| `model-v2` (đang dùng) | YOLO26x, 58,8 triệu tham số | 640px, 110 epoch, ultralytics 8.4.4 | 0,839 / 0,790 / 0,845 / 0,630 |
+| `best_p2.pt` (chưa có release) | YOLO26x-P2, 57,8 triệu tham số, 2 lớp | 640px, 110 epoch, ultralytics 8.4.4 | 0,823 / 0,774 / 0,822 / 0,617 (2 lớp) |
+| `yolo11x.pt` (chưa có release) | YOLO11x, 8 lớp | 640px, 110 epoch | 0,847 / 0,792 / 0,843 / 0,677 |
+| `rtdetr_l.pt` (chưa có release) | RT-DETR-L, 8 lớp (`last.pt`, epoch 109) | 640px | 0,795 / 0,796 / 0,811 / 0,537 |
+| `model-v2` (`best.pt`) | YOLO26x, 58,8 triệu tham số | 640px, 110 epoch, ultralytics 8.4.4 | 0,839 / 0,790 / 0,845 / 0,630 |
 | `model-v1` | YOLO11x, 56,9 triệu tham số | 640px, 100 epoch | — |
 
 `model-v2` chạy được với `ultralytics==8.3.241` đang ghim trong `server/requirements.txt` (đã thử trên ảnh tập test).
 
-Thứ tự lớp trong `server/api_server.py` (`CLASSES`) phải khớp với `mobile/lib/models/skin_condition.dart`.
+Server chạy mọi mô hình trong `MODEL_PATH` (mặc định cả 4 tệp ở bảng trên), nhận lớp theo **tên**, rồi gộp các khung cùng loại trùng vùng (IoU ≥ `MERGE_IOU` hoặc nằm trong nhau ≥ `MERGE_CONTAIN`), giữ khung tin cậy nhất. Danh sách `CLASSES` trong `server/api_server.py` phải khớp thứ tự với `mobile/lib/models/skin_condition.dart`.
 
 ## Quy trình làm việc
 

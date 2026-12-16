@@ -6,3 +6,6 @@ gunicorn>=21.2
 pillow>=10.1
 numpy
 opencv-python-headless
+# Tài khoản + lịch sử (accounts.py)
+sqlalchemy>=2.0,<3
+psycopg[binary]>=3.1,<4
