@@ -227,9 +227,10 @@ class ScoreGrade {
   const ScoreGrade(this.label, this.color);
 
   static ScoreGrade of(int score) {
-    if (score >= 80) return const ScoreGrade('Tốt', Color(0xFF16A34A));
-    if (score >= 60) return const ScoreGrade('Khá', Color(0xFF1E66FF));
-    if (score >= 40) return const ScoreGrade('Trung bình', Color(0xFFD97706));
-    return const ScoreGrade('Cần chăm sóc', Color(0xFFDC2626));
+    // Cùng bảng màu với app_theme.dart, đều đạt tương phản AA trên nền trắng.
+    if (score >= 80) return const ScoreGrade('Tốt', Color(0xFF4F7560));
+    if (score >= 60) return const ScoreGrade('Khá', Color(0xFF3E6E7A));
+    if (score >= 40) return const ScoreGrade('Trung bình', Color(0xFF9A6214));
+    return const ScoreGrade('Cần chăm sóc', Color(0xFFB3402F));
   }
 }

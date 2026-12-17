@@ -23,7 +23,7 @@ class AnalyzeScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B1220),
+              color: AppColors.tint,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -32,24 +32,21 @@ class AnalyzeScreen extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.primary, width: 2),
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.primary, width: 1.5),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     LucideIcons.scanFace,
-                    color: Colors.white,
+                    color: AppColors.primary,
                     size: 48,
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Chụp hoặc chọn một ảnh khuôn mặt rõ nét\nđể bắt đầu phân tích',
+                  'Chụp hoặc chọn một ảnh khuôn mặt rõ nét để bắt đầu phân tích',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    height: 1.4,
-                  ),
+                  style: TextStyle(color: AppColors.text, height: 1.45),
                 ),
               ],
             ),
@@ -108,7 +105,7 @@ class AnalyzeScreen extends StatelessWidget {
                     Text(
                       'Mẹo để kết quả chính xác',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.text,
                       ),
                     ),
@@ -116,11 +113,7 @@ class AnalyzeScreen extends StatelessWidget {
                     Text(
                       'Chụp trong ánh sáng tự nhiên, da mộc, không dùng bộ lọc. '
                       'Bấm để xem hướng dẫn đầy đủ.',
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
+                      style: TextStyle(color: AppColors.muted, height: 1.4),
                     ),
                   ],
                 ),

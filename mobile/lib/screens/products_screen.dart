@@ -90,20 +90,10 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          // Đủ đậm để chữ trắng đạt tương phản.
-          colors: [Color(0xFFD9480F), Color(0xFFC2410C)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            blurRadius: 18,
-            color: Color(0x22000000),
-            offset: Offset(0, 10),
-          ),
-        ],
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,19 +101,16 @@ class _Banner extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontFamily: AppFonts.display,
+              color: AppColors.text,
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
+            style: const TextStyle(color: AppColors.muted, height: 1.45),
           ),
         ],
       ),
@@ -167,7 +154,7 @@ class ProductTile extends StatelessWidget {
                 Text(
                   product.name,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
@@ -182,7 +169,6 @@ class ProductTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -192,18 +178,14 @@ class ProductTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   product.desc,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   product.price,
                   style: const TextStyle(
-                    color: Color(0xFFC2410C),
-                    fontWeight: FontWeight.w900,
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (matchedNames.isNotEmpty) ...[
@@ -234,14 +216,14 @@ class PartnerBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEDD5),
+        color: AppColors.warningTint,
         borderRadius: BorderRadius.circular(6),
       ),
       child: const Text(
         'Đối tác',
         style: TextStyle(
-          color: Color(0xFF9A3412),
-          fontWeight: FontWeight.w800,
+          color: AppColors.warning,
+          fontWeight: FontWeight.w600,
           fontSize: 11,
         ),
       ),

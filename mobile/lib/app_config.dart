@@ -2,11 +2,8 @@ import 'package:flutter/foundation.dart';
 
 /// Cấu hình ứng dụng, truyền vào lúc build bằng `--dart-define`.
 ///
-/// Ví dụ bản phát hành:
-///   flutter build appbundle --dart-define=API_BASE_URL=https://api.congty.vn
-///
-/// Ví dụ chạy thử với ngrok:
-///   flutter run --dart-define=API_BASE_URL=https://abc123.ngrok-free.app
+/// Bản phát hành (máy chủ công ty, xem docs/TRIEN_KHAI_A_Z.md):
+///   flutter build appbundle --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
 class AppConfig {
   AppConfig._();
 
@@ -16,13 +13,18 @@ class AppConfig {
 
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// Địa chỉ máy chủ phân tích. Rỗng nghĩa là bản phát hành chưa được cấu hình.
+  /// Máy chủ chính thức của công ty, dùng cho bản phát hành khi build không
+  /// truyền `API_BASE_URL`.
+  static const String productionApiBaseUrl =
+      'https://clever-skincare.iclever.vn';
+
+  /// Địa chỉ máy chủ phân tích.
   static String get apiBaseUrl {
     if (_envApiBaseUrl.isNotEmpty) {
       return _envApiBaseUrl.replaceAll(RegExp(r'/+$'), '');
     }
     // Bản phát hành không bao giờ tự trỏ về máy của lập trình viên.
-    if (kReleaseMode) return '';
+    if (kReleaseMode) return productionApiBaseUrl;
     // Máy ảo Android truy cập máy tính chủ qua 10.0.2.2.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:5000';

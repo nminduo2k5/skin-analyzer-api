@@ -54,7 +54,7 @@ class AccountScreen extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.text,
                             fontSize: 16,
                           ),
@@ -65,7 +65,6 @@ class AccountScreen extends StatelessWidget {
                             'Bấm để thêm tên, loại da và năm sinh',
                             style: TextStyle(
                               color: AppColors.muted,
-                              fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
                           )
@@ -103,35 +102,42 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            AccountMenuItem(
-              icon: LucideIcons.user2,
-              title: 'Thông tin cá nhân',
-              subtitle: 'Tên, loại da, năm sinh',
-              onTap: () => _push(context, const ProfileEditScreen()),
-            ),
-            const SizedBox(height: 10),
-            AccountMenuItem(
-              icon: LucideIcons.shield,
-              title: 'Quyền riêng tư & dữ liệu',
-              subtitle: 'Cách ảnh được xử lý, xoá dữ liệu',
-              onTap: () => _push(
-                context,
-                const PrivacyInfoScreen(showDataControls: true),
+            WhiteCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  AccountMenuItem(
+                    icon: LucideIcons.user2,
+                    title: 'Thông tin cá nhân',
+                    subtitle: 'Tên, loại da, năm sinh',
+                    onTap: () => _push(context, const ProfileEditScreen()),
+                  ),
+                  const Divider(indent: 68),
+                  AccountMenuItem(
+                    icon: LucideIcons.shield,
+                    title: 'Quyền riêng tư & dữ liệu',
+                    subtitle: 'Cách ảnh được xử lý, xoá dữ liệu',
+                    onTap: () => _push(
+                      context,
+                      const PrivacyInfoScreen(showDataControls: true),
+                    ),
+                  ),
+                  const Divider(indent: 68),
+                  AccountMenuItem(
+                    icon: LucideIcons.camera,
+                    title: 'Hướng dẫn chụp ảnh',
+                    subtitle: 'Để kết quả phân tích chính xác hơn',
+                    onTap: () => _push(context, const PhotoGuideScreen()),
+                  ),
+                  const Divider(indent: 68),
+                  AccountMenuItem(
+                    icon: LucideIcons.info,
+                    title: 'Về ứng dụng',
+                    subtitle: 'Cách tính điểm và giới hạn của kết quả',
+                    onTap: () => _push(context, const AboutScreen()),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 10),
-            AccountMenuItem(
-              icon: LucideIcons.camera,
-              title: 'Hướng dẫn chụp ảnh',
-              subtitle: 'Để kết quả phân tích chính xác hơn',
-              onTap: () => _push(context, const PhotoGuideScreen()),
-            ),
-            const SizedBox(height: 10),
-            AccountMenuItem(
-              icon: LucideIcons.info,
-              title: 'Về ứng dụng',
-              subtitle: 'Cách tính điểm và giới hạn của kết quả',
-              onTap: () => _push(context, const AboutScreen()),
             ),
           ],
         );
@@ -158,38 +164,39 @@ class AccountMenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      child: WhiteCard(
-        padding: const EdgeInsets.all(14),
+      child: InkWell(
         onTap: onTap,
-        child: Row(
-          children: [
-            IconBadge(icon: icon),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.text,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              IconBadge(icon: icon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const Icon(LucideIcons.chevronRight, color: AppColors.faint),
-          ],
+              const Icon(LucideIcons.chevronRight, color: AppColors.faint),
+            ],
+          ),
         ),
       ),
     );

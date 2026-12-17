@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.consentAccepted, isTrue);
-    expect(find.text('Xin chào!'), findsOneWidget);
+    expect(find.text('Chào bạn'), findsOneWidget);
     expect(find.text('Trang chủ'), findsOneWidget);
   });
 
@@ -92,7 +92,7 @@ void main() {
   ) async {
     await pumpApp(tester, stored: consented);
 
-    expect(find.text('Xin chào!'), findsOneWidget);
+    expect(find.text('Chào bạn'), findsOneWidget);
     expect(find.textContaining('Chưa có lần phân tích nào'), findsOneWidget);
     expect(find.textContaining('Messi'), findsNothing);
 
@@ -125,11 +125,14 @@ void main() {
     );
 
     // Trang chủ: tên thật, chênh lệch điểm thật.
-    expect(find.text('Xin chào, Minh Anh!'), findsOneWidget);
-    expect(find.text('+14'), findsOneWidget);
-    expect(find.text('77'), findsOneWidget);
+    expect(find.text('Chào Minh Anh'), findsOneWidget);
+    expect(find.text('Tăng 14 điểm so với lần trước'), findsOneWidget);
+    expect(find.text('1 vùng cần chăm sóc'), findsNothing);
+    expect(find.text('8 vùng cần chăm sóc'), findsOneWidget);
 
     // Lịch sử: vấn đề đã hết (tàn nhang) vẫn hiện với mức giảm.
+    await tester.ensureVisible(find.text('Xem tất cả'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Xem tất cả'));
     await tester.pumpAndSettle();
     expect(find.text('So sánh với lần trước'), findsOneWidget);

@@ -131,7 +131,7 @@ class _Label extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
       ),

@@ -260,10 +260,7 @@ class _EmptyPreview extends StatelessWidget {
           SizedBox(height: 16),
           Text(
             'Chụp hoặc chọn ảnh để phân tích',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.muted),
           ),
         ],
       ),
@@ -291,7 +288,7 @@ class _AnalyzingOverlay extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: 16,
               ),
             ),
@@ -336,11 +333,7 @@ class _ErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Color(0xFF991B1B),
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
+                style: const TextStyle(color: AppColors.danger, height: 1.4),
               ),
             ),
           ],

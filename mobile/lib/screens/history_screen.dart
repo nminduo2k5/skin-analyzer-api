@@ -42,7 +42,7 @@ class HistoryScreen extends StatelessWidget {
                       'Không tải được lịch sử phân tích.',
                       style: TextStyle(
                         color: AppColors.text,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -87,7 +87,7 @@ class _EmptyHistory extends StatelessWidget {
           const Text(
             'Chưa có lịch sử phân tích',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppColors.text,
               fontSize: 16,
             ),
@@ -135,7 +135,7 @@ class _TrendCard extends StatelessWidget {
                 child: Text(
                   'Xu hướng điểm da',
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
@@ -275,7 +275,7 @@ class _ComparisonCard extends StatelessWidget {
           const Text(
             'So sánh với lần trước',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppColors.text,
             ),
           ),
@@ -345,23 +345,19 @@ class CompareBar extends StatelessWidget {
                 child: Text(
                   label,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
               ),
               Text(
                 '$count vùng',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(width: 10),
               Text(
                 diffText,
-                style: TextStyle(fontWeight: FontWeight.w800, color: diffColor),
+                style: TextStyle(fontWeight: FontWeight.w600, color: diffColor),
               ),
             ],
           ),
@@ -371,8 +367,8 @@ class CompareBar extends StatelessWidget {
             child: LinearProgressIndicator(
               value: fraction.clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: AppColors.line,
-              valueColor: AlwaysStoppedAnimation(color),
+              backgroundColor: AppColors.tint,
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
             ),
           ),
         ],
@@ -401,17 +397,14 @@ class _HistoryList extends StatelessWidget {
                   child: Text(
                     'Lịch sử phân tích',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.text,
                     ),
                   ),
                 ),
                 Text(
                   '${items.length} lần',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -449,14 +442,16 @@ class _HistoryRow extends StatelessWidget {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: grade.color.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.tint,
+                shape: BoxShape.circle,
               ),
               child: Text(
                 '${history.score}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  color: grade.color,
+                style: const TextStyle(
+                  fontFamily: AppFonts.display,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
                 ),
               ),
             ),
@@ -468,7 +463,7 @@ class _HistoryRow extends StatelessWidget {
                   Text(
                     date,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.text,
                     ),
                   ),
@@ -477,7 +472,6 @@ class _HistoryRow extends StatelessWidget {
                     '${history.totalIssues} vùng • $time • ${grade.label}',
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
                   ),

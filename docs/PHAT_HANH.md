@@ -1,5 +1,7 @@
 # Phát hành Clever Skincare
 
+Các bước cụ thể từng lệnh (đưa server lên máy chủ công ty, Caddy, PostgreSQL, đóng gói app): xem [TRIEN_KHAI_A_Z.md](TRIEN_KHAI_A_Z.md).
+
 Các lệnh `flutter` chạy trong thư mục `mobile/`, các lệnh máy chủ chạy trong `server/`.
 
 ## 1. Việc bắt buộc trước khi lên store
@@ -16,20 +18,20 @@ Các lệnh `flutter` chạy trong thư mục `mobile/`, các lệnh máy chủ 
 
 ## 2. Build ứng dụng
 
-URL máy chủ được truyền lúc build, không sửa trong code. Nếu bản release không có URL, app sẽ báo "chưa được cấu hình" chứ không gọi về máy lập trình viên.
+URL máy chủ truyền lúc build bằng `--dart-define=API_BASE_URL=...`. Bản release không truyền thì dùng mặc định `https://clever-skincare.iclever.vn` (`AppConfig.productionApiBaseUrl`); không bao giờ gọi về máy lập trình viên.
 
 ```bash
 # Chạy thử (máy ảo Android tự trỏ tới http://10.0.2.2:5000)
 flutter run
 
-# Chạy thử trên điện thoại thật qua ngrok
-flutter run --dart-define=API_BASE_URL=https://xxxx.ngrok-free.app
+# Chạy thử trên điện thoại thật, dùng máy chủ công ty
+flutter run --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
 
 # Bản phát hành Google Play
-flutter build appbundle --release --dart-define=API_BASE_URL=https://api.tencongty.vn
+flutter build appbundle --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
 
 # Bản phát hành iOS (cần máy Mac)
-flutter build ipa --release --dart-define=API_BASE_URL=https://api.tencongty.vn
+flutter build ipa --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
 ```
 
 Mỗi lần nộp lên store phải tăng số build sau dấu `+` trong `mobile/pubspec.yaml` (`version: 1.0.0+1`).
@@ -92,7 +94,7 @@ export DATABASE_URL='postgresql+psycopg://clever:MAT_KHAU@127.0.0.1:5432/clever_
 
 Thư mục `landing/` là trang tĩnh (HTML + CSS, không cần build) cho `https://clever-skincare.iclever.vn/`:
 
-- `index.html`: giới thiệu sản phẩm. Khi app lên store, thay hai ô "Sắp có trên" bằng link tới Google Play và App Store.
+- `index.html`: giới thiệu sản phẩm. Nút "Tải cho Android" trỏ tới thư mục Google Drive chứa tệp APK (thư mục phải chia sẻ "Bất kỳ ai có đường liên kết"; chỉ đặt vào đó APK release đã ký, build với địa chỉ máy chủ công ty). Khi app lên store, thay nút này và ô "Sắp có trên App Store" bằng link store.
 - `privacy.html`: chính sách quyền riêng tư. Đây là link dùng để khai báo trên hai store. Pháp chế cần duyệt trước khi công bố, đặc biệt các cam kết "không lưu ảnh", "không dùng ảnh để huấn luyện", độ tuổi tối thiểu 13.
 
 Đang chạy tại `https://clever-skincare.iclever.vn/`: máy chủ công ty `14.225.83.198` (cùng máy với `invoice-scanner.iclever.vn`), web server Caddy tự cấp HTTPS. Bản ghi DNS `clever-skincare` trong Cloudflare để chế độ DNS only, trỏ thẳng về IP này.

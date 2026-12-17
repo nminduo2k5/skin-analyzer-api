@@ -187,7 +187,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                 ? 'Không phát hiện vùng nào'
                                 : '${history.totalIssues} vùng được phát hiện',
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                               fontSize: 16,
                               color: AppColors.text,
                             ),
@@ -199,7 +199,6 @@ class _ResultScreenState extends State<ResultScreen> {
                                 : '${detections.length} loại vấn đề • $when',
                             style: const TextStyle(
                               color: AppColors.muted,
-                              fontWeight: FontWeight.w600,
                               fontSize: 13,
                             ),
                           ),
@@ -223,11 +222,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         child: Text(
                           'AI không tìm thấy vấn đề nào trong ảnh này. Nếu ảnh '
                           'bị tối hoặc mờ, hãy thử chụp lại ở nơi đủ sáng.',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
-                          ),
+                          style: TextStyle(color: AppColors.muted, height: 1.4),
                         ),
                       ),
                     ],
@@ -324,14 +319,14 @@ class _DetectionCard extends StatelessWidget {
           child: Text(
             name,
             style: const TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: AppColors.text,
             ),
           ),
         ),
         Text(
           '${detection.count} vùng',
-          style: TextStyle(fontWeight: FontWeight.w900, color: color),
+          style: const TextStyle(color: AppColors.muted),
         ),
       ],
     );
@@ -361,21 +356,21 @@ class _DetectionCard extends StatelessWidget {
               icon: LucideIcons.sun,
               title: 'Thói quen nên có',
               items: condition.lifestyle,
-              color: color,
+              color: AppColors.primary,
             ),
             const SizedBox(height: 12),
             _AdviceGroup(
               icon: LucideIcons.droplets,
               title: 'Chăm sóc da mỗi ngày',
               items: condition.care,
-              color: color,
+              color: AppColors.primary,
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.warningTint,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,7 +378,7 @@ class _DetectionCard extends StatelessWidget {
                   const Icon(
                     LucideIcons.stethoscope,
                     size: 16,
-                    color: Color(0xFF92400E),
+                    color: AppColors.warning,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -392,14 +387,14 @@ class _DetectionCard extends StatelessWidget {
                         children: [
                           const TextSpan(
                             text: 'Khi nào nên đi khám: ',
-                            style: TextStyle(fontWeight: FontWeight.w800),
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           TextSpan(text: condition.seeDoctor),
                         ],
                       ),
                       style: const TextStyle(
-                        color: Color(0xFF78350F),
-                        height: 1.4,
+                        color: AppColors.warning,
+                        height: 1.45,
                       ),
                     ),
                   ),
@@ -411,7 +406,7 @@ class _DetectionCard extends StatelessWidget {
               const Text(
                 'Sản phẩm từ đối tác',
                 style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.text,
                 ),
               ),
@@ -458,7 +453,7 @@ class _AdviceGroup extends StatelessWidget {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.text,
                 ),
               ),
@@ -508,25 +503,27 @@ class ScoreRing extends StatelessWidget {
         width: size,
         height: size,
         child: CustomPaint(
-          painter: _RingPainter(score / 100, grade.color),
+          painter: _RingPainter(score / 100, AppColors.primary),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 '$score',
                 style: TextStyle(
-                  fontSize: size * 0.3,
-                  fontWeight: FontWeight.w900,
-                  color: grade.color,
+                  fontFamily: AppFonts.display,
+                  fontSize: size * 0.36,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
                   height: 1,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: size * 0.03),
               Text(
                 grade.label,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: size * 0.115,
-                  fontWeight: FontWeight.w700,
+                  fontSize: (size * 0.115).clamp(11.0, 14.0),
+                  fontWeight: FontWeight.w500,
                   color: grade.color,
                 ),
               ),
@@ -546,13 +543,13 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 8.0;
+    final stroke = (size.width * 0.05).clamp(3.0, 6.0);
     final rect = Offset.zero & size;
     final arcRect = rect.deflate(stroke / 2);
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = AppColors.line;
+      ..color = AppColors.tint;
     final value = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke

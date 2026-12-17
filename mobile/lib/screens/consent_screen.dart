@@ -22,7 +22,6 @@ class _ConsentScreenState extends State<ConsentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -37,8 +36,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
                     const Text(
                       'Chào mừng đến với ${AppConfig.appName}',
                       style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
+                        fontFamily: AppFonts.display,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.text,
                         height: 1.2,
                       ),
@@ -144,7 +144,7 @@ class _Point extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
                     fontSize: 15,
                   ),

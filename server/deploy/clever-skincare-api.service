@@ -1,0 +1,20 @@
+[Unit]
+Description=Clever Skincare API
+After=network.target postgresql.service
+
+[Service]
+User=clever
+Group=clever
+WorkingDirectory=/opt/clever-skincare/app/server
+EnvironmentFile=/etc/clever-skincare/api.env
+# Giữ -w 1: mỗi worker nạp cả 4 mô hình (~1,8 GB RAM); khoá đăng nhập sai nằm trong bộ nhớ tiến trình.
+ExecStart=/opt/clever-skincare/app/server/.venv/bin/gunicorn -w 1 --threads 2 --timeout 120 -b 127.0.0.1:5100 api_server:app
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

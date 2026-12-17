@@ -228,18 +228,14 @@ class AccountSyncCard extends StatelessWidget {
                       Text(
                         'Sao lưu lịch sử',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.text,
                         ),
                       ),
                       SizedBox(height: 3),
                       Text(
                         'Đăng nhập để giữ kết quả khi đổi máy',
-                        style: TextStyle(
-                          color: AppColors.muted,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -275,7 +271,7 @@ class AccountSyncCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.text,
                           ),
                         ),

@@ -189,3 +189,5 @@ cd /d K:\DACS\skin-ai\server
 .venv\Scripts\activate
 set CORS_ORIGINS=http://localhost:8090
 python api_server.py
+
+ngrok https 5000

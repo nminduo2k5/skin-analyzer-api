@@ -32,7 +32,7 @@ python api_server.py             # http://localhost:5000
 cd mobile
 flutter pub get
 flutter run                      # máy ảo Android tự trỏ tới http://10.0.2.2:5000
-flutter run --dart-define=API_BASE_URL=https://xxxx.ngrok-free.app   # điện thoại thật
+flutter run --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn   # điện thoại thật, máy chủ công ty
 ```
 
 ## Tài khoản và lịch sử
@@ -71,3 +71,4 @@ Server chạy mọi mô hình trong `MODEL_PATH` (mặc định cả 4 tệp ở
 - Không commit khoá ký, mật khẩu, `.env`. Xem `.gitignore`.
 
 Hướng dẫn phát hành lên Google Play / App Store và triển khai máy chủ: [docs/PHAT_HANH.md](docs/PHAT_HANH.md).
+Triển khai từng bước lên máy chủ công ty và đóng gói app: [docs/TRIEN_KHAI_A_Z.md](docs/TRIEN_KHAI_A_Z.md).

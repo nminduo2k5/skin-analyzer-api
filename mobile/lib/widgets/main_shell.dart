@@ -52,43 +52,29 @@ class _MainShellState extends State<MainShell> {
         ),
         bottomNavigationBar: DecoratedBox(
           decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 20,
-                color: Color(0x11000000),
-                offset: Offset(0, -6),
-              ),
-            ],
+            border: Border(top: BorderSide(color: AppColors.line)),
           ),
-          child: BottomNavigationBar(
-            currentIndex: _index,
-            onTap: _goTo,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            elevation: 0,
-            selectedItemColor: AppColors.primary,
-            unselectedItemColor: AppColors.muted,
-            selectedFontSize: 12,
-            unselectedFontSize: 12,
-            items: const [
-              BottomNavigationBarItem(
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _goTo,
+            destinations: const [
+              NavigationDestination(
                 icon: Icon(LucideIcons.home),
                 label: 'Trang chủ',
               ),
-              BottomNavigationBarItem(
+              NavigationDestination(
                 icon: Icon(LucideIcons.scanFace),
                 label: 'Phân tích',
               ),
-              BottomNavigationBarItem(
+              NavigationDestination(
                 icon: Icon(LucideIcons.barChart3),
                 label: 'Lịch sử',
               ),
-              BottomNavigationBarItem(
+              NavigationDestination(
                 icon: Icon(LucideIcons.shoppingBag),
                 label: 'Sản phẩm',
               ),
-              BottomNavigationBarItem(
+              NavigationDestination(
                 icon: Icon(LucideIcons.user),
                 label: 'Tài khoản',
               ),
