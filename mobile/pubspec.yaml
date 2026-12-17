@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # build-name+build-number. Tăng build-number (sau dấu +) cho mỗi lần phát hành
 # lên cửa hàng.
-version: 1.0.0+1
+version: 1.0.2+3
 
 environment:
   sdk: ^3.10.4
@@ -23,6 +23,7 @@ dependencies:
   shared_preferences: ^2.5.3
   gal: ^2.3.3
   web: ^1.1.1
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +32,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/icon/logo.png
 
   # Font đóng gói sẵn (giấy phép OFL, xem assets/fonts/OFL-*.txt), đủ dấu tiếng Việt.
   fonts:

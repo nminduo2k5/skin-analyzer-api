@@ -4,7 +4,7 @@
 # Sau đó chép build/landing lên máy chủ web (Caddy) đang phục vụ clever-skincare.iclever.vn.
 set -eu
 cd "$(dirname "$0")/.."
-FILES="index.html privacy.html xoa-tai-khoan.html styles.css favicon.svg"
+FILES="index.html privacy.html xoa-tai-khoan.html styles.css favicon.png apple-touch-icon.png app-icon.png gioi-thieu.mp4 gioi-thieu-poster.jpg"
 rm -rf build/landing
 mkdir -p build/landing
 for f in $FILES; do

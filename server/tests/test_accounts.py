@@ -55,7 +55,9 @@ def test_register_login_me(client):
     body = r.get_json()
     assert body["user"]["email"] == "an@example.com"
     assert body["user"]["name"] == "An"
-    assert "password" not in str(body["user"])
+    # Không bao giờ trả mật khẩu hay mã băm, chỉ cờ has_password.
+    assert set(body["user"]) == {"id", "email", "name", "skin_type", "birth_year", "has_password"}
+    assert PW not in str(body) and "scrypt" not in str(body)
 
     r = client.post("/auth/login", json={"email": "an@example.com", "password": PW})
     assert r.status_code == 200
@@ -129,6 +131,7 @@ def test_update_profile(client):
         "name": "Bình",
         "skin_type": "Da dầu",
         "birth_year": 1998,
+        "has_password": True,
     }
     assert client.patch("/me", headers=_auth(token), json={"birth_year": 1800}).status_code == 400
     assert client.patch("/me", headers=_auth(token), json={"birth_year": True}).status_code == 400
@@ -238,3 +241,101 @@ def test_database_down_returns_503_not_crash():
     r = app.test_client().post("/auth/login", json={"email": "an@example.com", "password": PW})
     assert r.status_code == 503
     assert r.get_json()["code"] == "db_unavailable"
+
+
+# ---------------------------------------------------------------- Google
+
+CLIENT_ID = "test-web-client.apps.googleusercontent.com"
+
+
+@pytest.fixture()
+def google(monkeypatch):
+    """Giả lập Google: token "tok-<sub>" là hợp lệ khi đã được tạo bằng add()."""
+    people = {}
+
+    def verify(token):
+        if not token.startswith("tok-") or token[4:] not in people:
+            raise ValueError("chữ ký sai")
+        return people[token[4:]]
+
+    def add(sub, email, **extra):
+        people[sub] = {
+            "iss": "https://accounts.google.com",
+            "aud": CLIENT_ID,
+            "sub": sub,
+            "email": email,
+            "email_verified": True,
+            "name": "Minh Anh",
+            **extra,
+        }
+        return f"tok-{sub}"
+
+    monkeypatch.setattr(accounts, "GOOGLE_CLIENT_IDS", [CLIENT_ID])
+    monkeypatch.setattr(accounts, "_verify_google_id_token", verify)
+    return add
+
+
+def test_google_creates_account_without_password(client, google):
+    tok = google("g-1", "Chi@Gmail.com")
+    r = client.post("/auth/google", json={"id_token": tok})
+    assert r.status_code == 201
+    body = r.get_json()
+    assert body["created"] is True
+    assert body["user"]["email"] == "chi@gmail.com"
+    assert body["user"]["name"] == "Minh Anh"
+    assert body["user"]["has_password"] is False
+    # Lần sau: đăng nhập lại đúng tài khoản đó.
+    again = client.post("/auth/google", json={"id_token": tok}).get_json()
+    assert again["created"] is False and again["user"]["id"] == body["user"]["id"]
+    # Tài khoản Google không đăng nhập được bằng mật khẩu (kể cả rỗng).
+    for pw in ("", PW):
+        assert client.post("/auth/login", json={"email": "chi@gmail.com", "password": pw}).status_code == 401
+
+
+def test_google_links_existing_password_account(client, google):
+    user = _register(client, email="an@example.com").get_json()["user"]
+    r = client.post("/auth/google", json={"id_token": google("g-2", "an@example.com")})
+    assert r.status_code == 200
+    body = r.get_json()
+    assert body["user"]["id"] == user["id"]
+    assert body["user"]["has_password"] is True
+    # Cả hai cách đăng nhập đều vào cùng tài khoản.
+    login = client.post("/auth/login", json={"email": "an@example.com", "password": PW}).get_json()
+    assert login["user"]["id"] == user["id"]
+
+
+def test_google_rejects_bad_tokens(client, google):
+    assert client.post("/auth/google", json={"id_token": "tok-khong-co"}).status_code == 401
+    assert client.post("/auth/google", json={}).status_code == 400
+    for claims in ({"aud": "client-khac"}, {"email_verified": False}, {"iss": "evil.example"}):
+        tok = google(f"g-{len(claims)}-{next(iter(claims))}", "x@gmail.com", **claims)
+        r = client.post("/auth/google", json={"id_token": tok})
+        assert r.status_code == 401, claims
+        assert r.get_json()["code"] == "invalid_google_token"
+
+
+def test_google_disabled_without_client_ids(client, monkeypatch):
+    monkeypatch.setattr(accounts, "GOOGLE_CLIENT_IDS", [])
+    r = client.post("/auth/google", json={"id_token": "tok-x"})
+    assert r.status_code == 503
+    assert r.get_json()["code"] == "google_disabled"
+
+
+def test_google_user_sets_password_and_deletes(client, google):
+    tok = client.post("/auth/google", json={"id_token": google("g-3", "binh@gmail.com")}).get_json()["token"]
+    # Đặt mật khẩu lần đầu không cần mật khẩu cũ, sau đó đăng nhập bằng email được.
+    assert client.post("/me/password", headers=_auth(tok), json={"new_password": PW}).status_code == 200
+    assert client.get("/me", headers=_auth(tok)).get_json()["user"]["has_password"] is True
+    assert client.post("/auth/login", json={"email": "binh@gmail.com", "password": PW}).status_code == 200
+    # Đã có mật khẩu: đổi lần sau phải nhập mật khẩu cũ.
+    assert client.post("/me/password", headers=_auth(tok), json={"new_password": PW_NEW}).status_code == 403
+
+
+def test_google_only_account_delete_needs_confirm(client, google):
+    tok = client.post("/auth/google", json={"id_token": google("g-4", "cuc@gmail.com")}).get_json()["token"]
+    r = client.delete("/me", headers=_auth(tok), json={})
+    assert r.status_code == 400 and r.get_json()["code"] == "confirm_required"
+    assert client.delete("/me", headers=_auth(tok), json={"confirm": "DELETE"}).status_code == 200
+    with accounts._engine.connect() as conn:
+        assert conn.execute(accounts.select(accounts.identities)).all() == []
+        assert conn.execute(accounts.select(accounts.users)).all() == []

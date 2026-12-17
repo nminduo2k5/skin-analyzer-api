@@ -1,420 +1,377 @@
 # Triển khai Clever Skincare từ A đến Z
 
-Hướng dẫn đưa server phân tích da lên máy chủ công ty và đóng gói app dùng địa chỉ chính thức:
+Tài liệu này ghi đúng cách server đang chạy thật (cập nhật 17/12/2026). Mọi lệnh chép-dán là chạy được, không có chỗ phải tự điền.
 
-```
-API_BASE_URL=https://clever-skincare.iclever.vn
-```
+- Lệnh ghi **"Trên máy Windows"**: chạy trong **Git Bash** (cửa sổ có dấu nhắc `HP@DESKTOP-... MINGW64`).
+- Lệnh ghi **"Trên server"**: chạy sau khi đã SSH vào (dấu nhắc `duongnm@42722a6cef17`).
 
-Sau khi làm xong, app trên điện thoại chạy được kể cả khi máy tính cá nhân tắt (không cần ngrok nữa).
+## Thông tin máy chủ
+
+| | Giá trị |
+|---|---|
+| Tên miền | `https://clever-skincare.iclever.vn` |
+| Lệnh vào server | `ssh -p 2216 duongnm@100.92.227.67` |
+| Mạng | Tailscale, tài khoản **congty**, tailnet `namto908.github` |
+| Máy chủ vật lý | `servericlever2` (IP công khai `14.225.83.198`), chạy Caddy, do anh leader quản lý |
+| Devbox (container) của mình | hostname `42722a6cef17`, Ubuntu 22.04, 20 CPU, 47 GB RAM, sudo không cần mật khẩu, **không có systemd, không có cron** |
+| Mã nguồn server | `/home/duongnm/clever-skincare` (repo `nminduo2k5/skin-analyzer-api`) |
+| Cổng server Python | `5000` |
+| Tệp cấu hình bí mật | `/home/duongnm/.config/clever-skincare/api.env` (chỉ mình đọc được) |
+| Cơ sở dữ liệu | PostgreSQL 14 trong devbox, database `clever_skincare`, user `clever` |
+| Thư mục landing | `/home/duongnm/landing` |
+| Bản cũ (để quay lại khi cần) | `/home/duongnm/skin-analyzer-api` (đang tắt) |
 
 ## Mô hình chạy
 
-Landing và API dùng chung một tên miền, trên máy chủ `14.225.83.198` (Caddy đang chạy landing ở đây):
-
 ```
-Điện thoại ──HTTPS──► Caddy (clever-skincare.iclever.vn)
-                        ├─ /analyze, /health, /auth/*, /me, /history ─► gunicorn 127.0.0.1:5100 (server Python, 4 mô hình)
-                        │                                                   └─► PostgreSQL 127.0.0.1:5432 (tài khoản, lịch sử)
-                        └─ mọi đường dẫn khác ─► landing (HTML tĩnh, như hiện nay)
+Điện thoại / trình duyệt ──HTTPS──► Caddy trên servericlever2 (clever-skincare.iclever.vn)
+    ├─ /health /analyze /auth/* /me /history ─► devbox cổng 5000: gunicorn (server Python, 4 mô hình)
+    │                                              └─► PostgreSQL 127.0.0.1:5432 (tài khoản, lịch sử)
+    └─ mọi đường dẫn khác ───────────────────► /home/duongnm/landing (HTML tĩnh)
 ```
 
-- Server Python và PostgreSQL chỉ nghe ở `127.0.0.1`: không mở thêm cổng nào ra Internet, Caddy lo HTTPS.
-- Các đường dẫn API không trùng tệp nào của landing nên landing vẫn chạy như cũ.
-
-## Cần có trước khi bắt đầu
-
-| Thứ cần | Lấy ở đâu |
-|---|---|
-| Quyền SSH (có `sudo`) vào `14.225.83.198` | Anh leader / quản lý máy chủ |
-| PR #8 (tài khoản + 4 mô hình) đã merge vào `main` | GitHub. GitGuardian báo 2 cảnh báo nhầm ở PR này: vào dashboard GitGuardian đánh dấu "False positive" trước khi merge |
-| Thay đổi giao diện mới đã commit + merge | Bạn tự commit (nhánh riêng + PR) |
-| 3 tệp mô hình chỉ có trên máy bạn: `best_p2.pt`, `yolo11x.pt`, `rtdetr_l.pt` (trong `K:\DACS\skin-ai\server\models\`) | Chép lên ở bước 5 |
-| Máy chủ còn trống: tối thiểu 2 vCPU, **3 GB RAM** rảnh, **8 GB ổ đĩa** | Kiểm tra ở bước 1 |
-
-Quy ước trong tài liệu:
-
-- Dòng bắt đầu bằng `$` chạy **trên máy chủ** (qua SSH). Không gõ dấu `$`.
-- Dòng bắt đầu bằng `>` chạy **trên máy Windows của bạn** (cmd). Không gõ dấu `>`.
-- `TEN_SSH` là tên đăng nhập SSH được cấp.
+- Caddy và HTTPS do anh leader quản lý. Mình **không** sửa được Caddy từ devbox.
+- Devbox không có systemd: server chạy nền bằng `nohup` qua script [server/deploy/run_container.sh](../server/deploy/run_container.sh). Tắt cửa sổ SSH thì server vẫn chạy. **Devbox khởi động lại thì server tắt**, phải bật lại (Phần 2).
 
 ---
 
-## Phần 1 — Đưa server lên máy chủ
+## Phần 1. Kết nối vào server (làm một lần)
 
-### Cách nhanh: một lệnh
+### 1.1. Tailscale
 
-Khi đã có quyền SSH (bước 0) và code mới nhất đã merge vào `main`, trên máy Windows:
+1. Cài Tailscale cho Windows: https://tailscale.com/download/windows
+2. Đăng nhập bằng tài khoản được anh leader mời vào tailnet `namto908.github`.
+3. Nếu máy có nhiều tài khoản Tailscale, chọn đúng tài khoản công ty. Trên máy Windows:
 
-```
-> cd /d K:\DACS\skin-ai
-> scripts\deploy_server.bat
-```
-
-Máy chủ: `duongnm@100.92.227.67` (tên `servericlever2`, chính là máy chạy landing), cổng SSH `22`. Đây là địa chỉ trong mạng **Tailscale** của công ty (`namto908.github`): máy Windows phải cài Tailscale, đăng nhập và chọn đúng mạng này (không phải mạng cá nhân), được chủ mạng duyệt, thì mới kết nối được. Thử: `ssh duongnm@100.92.227.67`. Cổng 2216 không mở qua Tailscale.
-
-Khi PR chưa merge vào `main`, chọn nhánh: `scripts\deploy_server.bat models feat/accounts-ensemble`.
-
-Lệnh này chép 3 tệp mô hình và [server/deploy/setup_server.sh](../server/deploy/setup_server.sh) lên máy chủ rồi tự làm bước 1–8 và 11 bên dưới: kiểm tra máy, cài gói, tải mã nguồn, cài Python, kiểm tra SHA256 mô hình, tạo PostgreSQL với mật khẩu ngẫu nhiên, chạy dịch vụ, kiểm tra `/health`, đặt lịch sao lưu. Chạy lại nhiều lần được. Lần cập nhật sau dùng `scripts\deploy_server.bat nomodels` để khỏi chép lại mô hình.
-
-Việc duy nhất phải làm tay là **bước 9 (Caddy)**: script in sẵn đoạn cấu hình cần thêm. Rồi kiểm tra như bước 10.
-
-Các bước dưới đây là phần script làm, để đọc hiểu hoặc làm tay khi script báo lỗi.
-
-### Bước 0. Tạo khoá SSH (làm một lần)
-
-Máy chủ chỉ cho đăng nhập bằng khoá SSH, không dùng mật khẩu. Trên Windows:
-
-```
-> ssh-keygen -t ed25519 -f "%USERPROFILE%\.ssh\id_ed25519"
-> type "%USERPROFILE%\.ssh\id_ed25519.pub"
+```bash
+"/c/Program Files/Tailscale/tailscale.exe" switch --list
+"/c/Program Files/Tailscale/tailscale.exe" switch congty
+"/c/Program Files/Tailscale/tailscale.exe" status | grep servericlever2
 ```
 
-- Gửi cho quản lý máy chủ **chỉ dòng in ra từ tệp `.pub`** (khoá công khai, bắt đầu bằng `ssh-ed25519`), nhờ thêm vào tài khoản của bạn và báo lại tên đăng nhập (`TEN_SSH`).
-- Tệp `id_ed25519` (không có `.pub`) là khoá bí mật: không gửi cho ai, không đưa vào git.
-- Lần đầu kết nối, SSH hỏi xác nhận "fingerprint" của máy chủ: nhờ quản lý xác nhận đúng dấu vân tay đó trước khi gõ `yes`.
+Dòng cuối phải in ra `100.92.227.67  servericlever2 ...`.
 
-### Bước 1. Vào máy chủ và kiểm tra
-
-```
-> ssh TEN_SSH@14.225.83.198
-```
-
-```
-$ nproc                       # số CPU, cần >= 2
-$ free -h                     # cột "available" cần >= 3 GB
-$ df -h /                     # cột "Avail" cần >= 8 GB
-$ python3 --version           # 3.10 trở lên
-$ sudo ss -ltnp | grep -E ':5100|:5432'   # không ra gì = cổng còn trống
-$ systemctl status caddy --no-pager       # "active (running)" = Caddy cài trực tiếp
-```
-
-- Nếu RAM thiếu: xem mục "Chạy ít mô hình hơn" ở cuối.
-- Nếu `systemctl status caddy` báo không có service mà Caddy chạy trong Docker (`docker ps` thấy caddy): **dừng lại, hỏi anh leader** cách sửa cấu hình. Bước 9 viết cho Caddy cài trực tiếp.
-- Nếu cổng 5100 đã có chương trình khác: chọn cổng khác (vd 5101) và đổi ở bước 7 và 9.
-
-### Bước 2. Cài các gói hệ thống
-
-```
-$ sudo apt update
-$ sudo apt install -y git python3-venv python3-pip postgresql libgl1 libglib2.0-0
-```
-
-### Bước 3. Tạo tài khoản chạy dịch vụ và tải mã nguồn
-
-Chạy server bằng một tài khoản riêng không có quyền `sudo`:
-
-```
-$ sudo useradd --system --create-home --home-dir /opt/clever-skincare --shell /usr/sbin/nologin clever
-$ sudo -u clever git clone https://github.com/nminduo2k5/skin-analyzer-api.git /opt/clever-skincare/app
-$ cd /opt/clever-skincare/app && sudo -u clever git log -1 --oneline   # phải là commit mới nhất của main
-```
-
-Repo đang ở chế độ **public** nên clone không cần đăng nhập. (Nên cân nhắc chuyển sang private; khi đó cần deploy key.)
-
-### Bước 4. Cài thư viện Python
-
-Cài PyTorch bản CPU trước. Nếu không, pip tải bản có CUDA nặng vài GB và không dùng được trên máy không có GPU:
-
-```
-$ cd /opt/clever-skincare/app/server
-$ sudo -u clever python3 -m venv .venv
-$ sudo -u clever .venv/bin/pip install --upgrade pip
-$ sudo -u clever .venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-$ sudo -u clever .venv/bin/pip install -r requirements.txt
-```
-
-Mất khoảng 5–15 phút tuỳ mạng.
-
-### Bước 5. Đưa 4 tệp mô hình lên
-
-`best.pt` tải từ GitHub Release (kèm kiểm tra SHA256):
-
-```
-$ cd /opt/clever-skincare/app/server
-$ sudo -u clever mkdir -p models
-$ sudo -u clever curl -fL -o models/best.pt https://github.com/nminduo2k5/skin-analyzer-api/releases/download/model-v2/best.pt
-$ sudo -u clever curl -fL -o models/best.pt.sha256 https://github.com/nminduo2k5/skin-analyzer-api/releases/download/model-v2/best.pt.sha256
-$ (cd models && sha256sum -c best.pt.sha256)     # phải ra "best.pt: OK"
-```
-
-3 tệp còn lại chép từ máy bạn (mở **cửa sổ cmd mới** trên Windows, không phải cửa sổ SSH):
-
-```
-> cd /d K:\DACS\skin-ai\server\models
-> scp best_p2.pt yolo11x.pt rtdetr_l.pt TEN_SSH@14.225.83.198:/tmp/
-```
-
-Khoảng 430 MB. Quay lại cửa sổ SSH:
-
-```
-$ sudo mv /tmp/best_p2.pt /tmp/yolo11x.pt /tmp/rtdetr_l.pt /opt/clever-skincare/app/server/models/
-$ sudo chown clever:clever /opt/clever-skincare/app/server/models/*
-$ ls -lh /opt/clever-skincare/app/server/models/
-```
-
-Phải thấy đủ 4 tệp: `best.pt` ~113M, `best_p2.pt` ~111M, `yolo11x.pt` ~109M, `rtdetr_l.pt` ~189M.
-
-> Về sau nên đưa 3 tệp này lên GitHub Release `model-v3` (việc T-23) để không phụ thuộc máy bạn.
-
-### Bước 6. Tạo cơ sở dữ liệu PostgreSQL
-
-Tạo một mật khẩu ngẫu nhiên. Chỉ dùng chữ và số để khỏi phải mã hoá trong URL:
-
-```
-$ DB_PASS=$(openssl rand -hex 24)
-$ sudo -u postgres psql -c "CREATE USER clever WITH PASSWORD '$DB_PASS';"
-$ sudo -u postgres createdb -O clever clever_skincare
-```
-
-Ghi cấu hình vào tệp môi trường, chỉ root đọc được:
-
-```
-$ sudo mkdir -p /etc/clever-skincare
-$ echo "DATABASE_URL=postgresql+psycopg://clever:$DB_PASS@127.0.0.1:5432/clever_skincare" | sudo tee /etc/clever-skincare/api.env > /dev/null
-$ sudo chmod 600 /etc/clever-skincare/api.env
-$ unset DB_PASS
-```
-
-- **Không** gửi mật khẩu này qua chat, không đưa vào git. Cần xem lại thì `sudo cat /etc/clever-skincare/api.env`.
-- Không mở cổng 5432 ra ngoài (mặc định PostgreSQL chỉ nghe `localhost`, giữ nguyên).
-- Bảng tự được tạo khi server khởi động lần đầu.
-
-### Bước 7. Chạy thử bằng tay
-
-```
-$ cd /opt/clever-skincare/app/server
-$ sudo bash -c 'set -a; . /etc/clever-skincare/api.env; set +a; exec sudo -E -u clever .venv/bin/gunicorn -w 1 --threads 2 --timeout 120 -b 127.0.0.1:5100 api_server:app'
-```
-
-Đợi đến khi log báo đã nạp mô hình (khoảng 30–60 giây). Mở **cửa sổ SSH thứ hai**:
-
-```
-$ curl -s http://127.0.0.1:5100/health
-```
-
-Kết quả đúng: `"status": "ok"`, danh sách `models` có đủ 4 tệp, `"classes_match": true`, `"database": "ok"`. Xong thì quay lại cửa sổ đầu, bấm `Ctrl+C` để tắt.
-
-Lỗi hay gặp ở bước này: xem bảng "Sự cố" cuối tài liệu.
-
-### Bước 8. Cho server tự chạy (systemd)
-
-```
-$ sudo tee /etc/systemd/system/clever-skincare-api.service > /dev/null <<'EOF'
-[Unit]
-Description=Clever Skincare API
-After=network.target postgresql.service
-
-[Service]
-User=clever
-Group=clever
-WorkingDirectory=/opt/clever-skincare/app/server
-EnvironmentFile=/etc/clever-skincare/api.env
-ExecStart=/opt/clever-skincare/app/server/.venv/bin/gunicorn -w 1 --threads 2 --timeout 120 -b 127.0.0.1:5100 api_server:app
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF
-$ sudo systemctl daemon-reload
-$ sudo systemctl enable --now clever-skincare-api
-$ sudo systemctl status clever-skincare-api --no-pager
-$ sleep 60; curl -s http://127.0.0.1:5100/health
-```
-
-- Giữ `-w 1`: mỗi worker nạp lại cả 4 mô hình (~1,5–1,8 GB RAM), và khoá đăng nhập sai nằm trong bộ nhớ tiến trình.
-- Xem log: `sudo journalctl -u clever-skincare-api -f`.
-
-### Bước 9. Mở API ra tên miền qua Caddy
-
-Sao lưu cấu hình trước khi sửa (máy này còn chạy site khác như `invoice-scanner`):
-
-```
-$ sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-$(date +%F)
-$ sudo nano /etc/caddy/Caddyfile
-```
-
-Tìm khối `clever-skincare.iclever.vn { ... }`. **Giữ nguyên dòng `root ...` đang có** (đường dẫn thư mục landing). Sửa khối này thành dạng:
-
-```
-clever-skincare.iclever.vn {
-	encode gzip
-
-	header {
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy strict-origin-when-cross-origin
-		Strict-Transport-Security "max-age=31536000"
-	}
-
-	@api path /health /analyze /auth/* /me /me/* /history /history/*
-	handle @api {
-		request_body {
-			max_size 15MB
-		}
-		reverse_proxy 127.0.0.1:5100
-	}
-
-	handle {
-		root * /DUONG/DAN/LANDING/DANG/CO
-		file_server
-	}
-}
-```
-
-Không đụng tới khối của site khác. Kiểm tra rồi nạp lại (reload không làm rớt các site đang chạy):
-
-```
-$ sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-$ sudo systemctl reload caddy
-```
-
-Nếu `validate` báo lỗi: sửa lại hoặc khôi phục bằng `sudo cp /etc/caddy/Caddyfile.bak-NGAY /etc/caddy/Caddyfile`.
-
-### Bước 10. Kiểm tra từ bên ngoài
+### 1.2. Khoá SSH
 
 Trên máy Windows:
 
-```
-> curl https://clever-skincare.iclever.vn/health
-> curl -I https://clever-skincare.iclever.vn/
-> curl -I https://clever-skincare.iclever.vn/privacy.html
-```
-
-- `/health` trả JSON như bước 7.
-- Hai dòng sau trả `200`: landing vẫn bình thường.
-- Mở `https://clever-skincare.iclever.vn/` trên trình duyệt xem landing không đổi.
-
-### Bước 11. Sao lưu cơ sở dữ liệu hằng ngày
-
-Giữ 30 ngày, khớp cam kết ở trang `xoa-tai-khoan.html`:
-
-```
-$ sudo mkdir -p /var/backups/clever-skincare
-$ sudo chown postgres:postgres /var/backups/clever-skincare
-$ sudo chmod 700 /var/backups/clever-skincare
-$ echo "15 2 * * * postgres pg_dump -Fc clever_skincare > /var/backups/clever-skincare/clever_\$(date +\%F).dump && find /var/backups/clever-skincare -name 'clever_*.dump' -mtime +30 -delete" | sudo tee /etc/cron.d/clever-skincare-backup > /dev/null
+```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C clever-skincare-deploy
+cat ~/.ssh/id_ed25519.pub
 ```
 
-Chạy thử một lần: `sudo -u postgres pg_dump -Fc clever_skincare > /dev/null && echo OK`.
+- Gửi anh leader **chỉ dòng in ra** (bắt đầu bằng `ssh-ed25519`), nhờ thêm vào user `duongnm` của devbox.
+- Tệp `~/.ssh/id_ed25519` (không có `.pub`) là khoá bí mật: không gửi ai, không đưa vào git.
+- Máy hiện tại đã có khoá `clever-skincare-deploy` và đã được cấp quyền: bỏ qua bước này.
 
-Bản sao lưu nằm cùng máy: nên nhờ quản lý chép định kỳ sang nơi khác.
+### 1.3. Thử vào
+
+Trên máy Windows:
+
+```bash
+ssh -p 2216 duongnm@100.92.227.67
+```
+
+Thấy dấu nhắc `duongnm@42722a6cef17:~$` là vào được. Gõ `exit` để thoát.
+
+Lỗi hay gặp:
+
+| Thông báo | Cách xử lý |
+|---|---|
+| `Connection timed out` | Tailscale chưa bật hoặc đang ở tài khoản cá nhân: làm lại 1.1 |
+| `Permission denied (publickey)` | Khoá chưa được thêm, hoặc gõ nhầm cổng `22` (đó là máy chủ vật lý, không phải devbox): dùng đúng `-p 2216` |
+| `Bad port` | Gõ sai số cổng: phải là `-p 2216` |
 
 ---
 
-## Phần 2 — Đóng gói app
+## Phần 2. Bật, tắt, kiểm tra server
 
-Làm trên máy Windows, trong thư mục `K:\DACS\skin-ai\mobile`. Nếu `flutter` chưa có trong PATH, thay `flutter` bằng `C:\src\flutter\bin\flutter`.
+Trên server:
 
-### Bước 12. Khoá ký app (làm một lần duy nhất)
-
-Bản cài từ Google Play bắt buộc được ký bằng khoá riêng của công ty. **Mất khoá này là không cập nhật được app trên Play nữa**: cất bản sao ở nơi an toàn (két, ổ mã hoá), không đưa vào git.
-
-```
-> mkdir D:\keys
-> "%JAVA_HOME%\bin\keytool" -genkey -v -keystore D:\keys\skinai-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-```
-
-Lệnh sẽ hỏi mật khẩu (tự đặt, ghi vào trình quản lý mật khẩu) và thông tin tổ chức: `Công ty Cổ phần iClever`, `VN`.
-
-Sửa tệp `mobile\android\key.properties` (đã gitignore), thay giá trị mẫu bằng thật:
-
-```
-storePassword=MAT_KHAU_DA_DAT
-keyPassword=MAT_KHAU_DA_DAT
-keyAlias=upload
-storeFile=D:/keys/skinai-upload.jks
+```bash
+bash ~/clever-skincare/server/deploy/run_container.sh status    # xem đang chạy hay không
+bash ~/clever-skincare/server/deploy/run_container.sh start     # bật (đợi 30-60 giây nạp 4 mô hình)
+bash ~/clever-skincare/server/deploy/run_container.sh stop      # tắt
+tail -n 50 ~/clever-skincare/server/server.log                  # xem log
+curl -s http://127.0.0.1:5000/health                            # kiểm tra trong devbox
 ```
 
-### Bước 13. Tăng số phiên bản
+`start` in ra JSON có `"status":"ok"`, đủ 4 mô hình, `"database":"ok"` là được. Sau đó gõ `exit`, server vẫn chạy.
 
-Trong `mobile\pubspec.yaml`, dòng `version: 1.0.0+1`:
+Kiểm tra từ ngoài Internet, trên máy Windows:
 
-- Số sau `+` (build) **phải tăng** mỗi lần gửi bản mới lên Play: `1.0.0+2`, `1.0.0+3`…
-- Số trước `+` là phiên bản người dùng thấy, tăng khi có thay đổi đáng kể.
-
-### Bước 14. Build
-
-```
-> cd /d K:\DACS\skin-ai\mobile
-> flutter pub get
-> flutter build apk --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
+```bash
+curl -s https://clever-skincare.iclever.vn/health
 ```
 
-Tệp ra: `mobile\build\app\outputs\flutter-apk\app-release.apk` (để cài trực tiếp, gửi thử nghiệm).
+| Kết quả | Ý nghĩa |
+|---|---|
+| JSON `"status":"ok"` | Bình thường |
+| `502 Bad Gateway` | Server trong devbox chưa chạy hoặc đang nạp mô hình: vào server chạy `status`, `start` |
+| Trang HTML của landing | Caddy chưa chuyển đường dẫn này vào cổng 5000: báo anh leader |
 
-Bản nộp Google Play (định dạng `.aab`):
+---
 
+## Phần 3. Cập nhật server khi có mã mới
+
+### 3.1. Lần đầu sau khi PR #8 merge vào `main`
+
+Hiện devbox đang ở nhánh `feat/accounts-ensemble`, có 2 tệp chép tay (`server/accounts.py`, `server/requirements.txt`) và thư mục `server/deploy/` chưa có trong git. Sau khi bạn commit, push và PR #8 đã merge vào `main`, trên server chạy **đúng một lần**:
+
+```bash
+bash ~/clever-skincare/server/deploy/run_container.sh stop
+cp ~/clever-skincare/server/deploy/run_container.sh ~/run_container.sh.bak
+cd ~/clever-skincare
+git checkout -- server/accounts.py server/requirements.txt
+rm -rf server/deploy
+git fetch origin
+git checkout main
+git pull --ff-only origin main
+server/.venv/bin/pip install -r server/requirements.txt
+bash ~/clever-skincare/server/deploy/run_container.sh start
 ```
-> flutter build appbundle --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
+
+Nếu `server/deploy/run_container.sh` chưa có trong `main` (lệnh cuối báo không thấy tệp): chạy `bash ~/run_container.sh.bak start` để bật lại server, rồi kiểm tra lại commit.
+
+### 3.2. Các lần sau
+
+Trên server:
+
+```bash
+cd ~/clever-skincare
+git pull --ff-only origin main
+server/.venv/bin/pip install -r server/requirements.txt
+bash server/deploy/run_container.sh stop
+bash server/deploy/run_container.sh start
 ```
 
-Tệp ra: `mobile\build\app\outputs\bundle\release\app-release.aab`.
+- Dòng `pip install` chỉ cần khi `server/requirements.txt` đổi. Chạy thừa cũng không sao.
+- Server tắt khoảng 1 phút trong lúc nạp lại mô hình: tránh cập nhật giờ cao điểm.
+- Đổi thứ tự 8 lớp trong `server/api_server.py` thì app cũ trên điện thoại hiển thị sai: phải phát hành app mới cùng lúc.
 
-- Nên luôn ghi rõ `--dart-define=API_BASE_URL=...`. Nếu quên, bản release vẫn dùng mặc định `https://clever-skincare.iclever.vn` (trong `mobile/lib/app_config.dart`).
-- Viết đúng `https://`, không có `/` ở cuối.
+### 3.3. Quay lại bản cũ khi bản mới lỗi
 
-### Bước 15. Thử trên điện thoại
+Trên server:
 
-Gỡ bản cũ (bản build bằng ngrok) trước, vì khác khoá ký sẽ không cài đè được. Cài `app-release.apk` rồi thử đủ:
+```bash
+bash ~/clever-skincare/server/deploy/run_container.sh stop
+cd ~/clever-skincare
+git log --oneline -5                 # xem các commit gần nhất
+git checkout HEAD~1                  # lùi 1 commit
+bash server/deploy/run_container.sh start
+```
 
-1. Tắt máy tính của bạn (hoặc tắt server + ngrok) để chắc app dùng máy chủ công ty.
-2. Chụp / chọn ảnh → có kết quả, ảnh đánh dấu, điểm (~10–25 giây).
-3. Tạo tài khoản → đăng xuất → đăng nhập lại → lịch sử còn.
-4. Thử bằng 4G (không Wi-Fi công ty).
+Sửa xong thì `git checkout main` rồi làm lại 3.2.
+
+---
+
+## Phần 4. Cập nhật landing
+
+Trên máy Windows, sửa tệp trong `K:\DACS\skin-ai\landing\` rồi chạy:
+
+```bash
+cd /k/DACS/skin-ai
+bash scripts/deploy_landing.sh
+```
+
+Script [scripts/deploy_landing.sh](../scripts/deploy_landing.sh) tự làm:
+
+1. Gom đúng 9 tệp được phép công khai vào `build/landing/` (`index.html`, `privacy.html`, `xoa-tai-khoan.html`, `styles.css`, `favicon.png`, `apple-touch-icon.png`, `app-icon.png`, `gioi-thieu.mp4`, `gioi-thieu-poster.jpg`). Ảnh đánh dấu, bản nháp, video gốc trong `landing/` **không** bao giờ được đưa lên.
+2. Gắn số phiên bản mới vào `styles.css?v=...` để trình duyệt không dùng giao diện cũ.
+3. Sao lưu `/home/duongnm/landing` vào `/home/duongnm/landing-backups/` (giữ 10 bản gần nhất).
+4. Chép bản mới lên và kiểm tra trang thật.
+
+Ra `XONG` là xong. Ra `CHƯA ĐẠT` thì script in sẵn lệnh quay lại bản trước.
+
+Thêm tệp mới cho landing (ảnh, video): thêm tên tệp vào dòng `FILES=` ở **cả hai** tệp `scripts/build_landing.sh` và `scripts/deploy_landing.sh`.
+
+---
+
+## Phần 5. Sao lưu cơ sở dữ liệu
+
+Devbox không có cron, nên chưa tự sao lưu được. Làm tay, ít nhất mỗi tuần một lần. Trên server:
+
+```bash
+bash ~/clever-skincare/server/deploy/run_container.sh backup
+ls -lh ~/backups/clever-skincare/
+```
+
+Bản sao lưu giữ 30 ngày, khớp cam kết ở trang `xoa-tai-khoan.html`. Chép một bản về máy Windows cho an toàn, trên máy Windows:
+
+```bash
+mkdir -p /d/backups/clever-skincare
+scp -P 2216 "duongnm@100.92.227.67:backups/clever-skincare/*.dump" /d/backups/clever-skincare/
+```
+
+Thư mục `D:\backups` chứa dữ liệu người dùng: không đưa vào git, không chia sẻ.
+
+---
+
+## Phần 6. Cài lại server từ đầu
+
+Chỉ cần khi devbox bị làm mới (mất `~/clever-skincare`). Mất khoảng 30 phút.
+
+**6.1. Gói hệ thống.** Trên server:
+
+```bash
+sudo apt update
+sudo apt install -y git curl python3-venv python3-pip postgresql libgl1 libglib2.0-0
+sudo service postgresql start
+```
+
+**6.2. Mã nguồn và thư viện Python.** Trên server:
+
+```bash
+git clone https://github.com/nminduo2k5/skin-analyzer-api.git ~/clever-skincare
+cd ~/clever-skincare/server
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -r requirements.txt
+```
+
+Dòng `torch` phải chạy trước để lấy bản CPU (bản mặc định có CUDA nặng vài GB, không dùng được).
+
+**6.3. Mô hình.** `best.pt` tải từ GitHub Release, trên server:
+
+```bash
+cd ~/clever-skincare/server
+mkdir -p models
+curl -fL -o models/best.pt https://github.com/nminduo2k5/skin-analyzer-api/releases/download/model-v2/best.pt
+curl -fL -o models/best.pt.sha256 https://github.com/nminduo2k5/skin-analyzer-api/releases/download/model-v2/best.pt.sha256
+(cd models && sha256sum -c best.pt.sha256)
+```
+
+Phải ra `best.pt: OK`. Ba tệp còn lại chỉ có trên máy Windows (khoảng 410 MB), trên máy Windows:
+
+```bash
+cd /k/DACS/skin-ai/server/models
+scp -P 2216 best_p2.pt yolo11x.pt rtdetr_l.pt duongnm@100.92.227.67:clever-skincare/server/models/
+```
+
+Kiểm tra trên server:
+
+```bash
+cd ~/clever-skincare/server
+(cd models && sha256sum -c ../deploy/models.sha256)
+ls -lh models/*.pt
+```
+
+Phải ra 3 dòng `OK`. Đủ 4 tệp: `best.pt` 113M, `best_p2.pt` 112M, `yolo11x.pt` 110M, `rtdetr_l.pt` 189M.
+
+**6.4. Cơ sở dữ liệu và tệp cấu hình.** Trên server, chép nguyên khối này:
+
+```bash
+DB_PASS=$(openssl rand -hex 24)
+sudo -u postgres psql -c "CREATE USER clever WITH PASSWORD '$DB_PASS';"
+sudo -u postgres createdb -O clever clever_skincare
+mkdir -p ~/.config/clever-skincare
+cat > ~/.config/clever-skincare/api.env <<EOF
+DATABASE_URL=postgresql+psycopg://clever:$DB_PASS@127.0.0.1:5432/clever_skincare
+GOOGLE_CLIENT_IDS=939603821185-0llv2uesmkqrt46m4gge0evn6njvj3v7.apps.googleusercontent.com
+EOF
+chmod 600 ~/.config/clever-skincare/api.env
+unset DB_PASS
+```
+
+- Mật khẩu cơ sở dữ liệu sinh ngẫu nhiên, chỉ nằm trong `api.env`. Không gửi qua chat, không đưa vào git.
+- `GOOGLE_CLIENT_IDS` là Web client ID của Google (công khai, không phải bí mật). Xem [DANG_NHAP_GOOGLE.md](DANG_NHAP_GOOGLE.md).
+- Bảng tự được tạo khi server chạy lần đầu.
+
+**6.5. Bật server và landing.** Trên server:
+
+```bash
+bash ~/clever-skincare/server/deploy/run_container.sh start
+mkdir -p ~/landing
+```
+
+Rồi trên máy Windows chạy `bash scripts/deploy_landing.sh` (Phần 4) để đưa landing lên.
+
+**6.6. Caddy** (anh leader làm trên `servericlever2`): đường dẫn `/health /analyze /auth/* /me /me/* /history /history/*` chuyển vào cổng `5000` của devbox, giới hạn thân request 15 MB; mọi đường dẫn khác phục vụ tệp tĩnh từ thư mục `/home/duongnm/landing` của devbox.
+
+---
+
+## Phần 7. Đóng gói app
+
+Làm trên máy Windows, trong Git Bash.
+
+### 7.1. Khoá ký app (đã có, không tạo lại)
+
+Khoá ký ở `D:\keys\skinai-upload.jks`, cấu hình trong `K:\DACS\skin-ai\mobile\android\key.properties` (đã gitignore). **Mất khoá này là không cập nhật được app trên Google Play nữa**: giữ bản sao ở nơi an toàn, không đưa vào git, không gửi qua chat.
+
+Dấu vân tay SHA-1 (dùng cho Google Cloud): `8F:FB:D4:3D:17:7F:E9:F1:98:EA:B0:7A:CA:7E:7A:52:0F:7F:3D:59`.
+
+### 7.2. Tăng số phiên bản
+
+Trong `mobile/pubspec.yaml`, dòng `version:` (hiện là `1.0.2+3`):
+
+- Số sau `+` **phải tăng** mỗi lần phát hành: `1.0.3+4`, `1.0.4+5`...
+- Số trước `+` là phiên bản người dùng thấy.
+
+### 7.3. Build
+
+```bash
+export JAVA_HOME="D:/huawei-codearts-check/VisualStudioCode/CodeCheckIDE/tools/huaweiJDK"
+cd /k/DACS/skin-ai/mobile
+/c/src/flutter/bin/flutter pub get
+/c/src/flutter/bin/flutter build apk --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
+```
+
+Tệp ra: `K:\DACS\skin-ai\mobile\build\app\outputs\flutter-apk\app-release.apk`. Đổi tên theo phiên bản, ví dụ:
+
+```bash
+cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/clever-skincare-1.0.3.apk
+```
+
+Bản nộp Google Play (`.aab`):
+
+```bash
+/c/src/flutter/bin/flutter build appbundle --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
+```
+
+Tệp ra: `K:\DACS\skin-ai\mobile\build\app\outputs\bundle\release\app-release.aab`.
+
+### 7.4. Thử trên điện thoại
+
+Cài APK rồi thử đủ:
+
+1. Tắt Wi-Fi, dùng 4G.
+2. Chụp hoặc chọn ảnh: có kết quả, ảnh đánh dấu, điểm da.
+3. Tạo tài khoản email → đăng xuất → đăng nhập lại → lịch sử còn.
+4. Đăng nhập bằng Google.
 5. Lưu ảnh kết quả về máy.
 
----
+### 7.5. Phát APK qua landing
 
-## Phần 3 — Cập nhật về sau
+Nút "Tải cho Android" trên landing trỏ tới thư mục Google Drive:
+https://drive.google.com/drive/folders/1fAlZKVgqcwJBI2tOkxlS1en9Y-iUqFsw
 
-**Server** (khi `main` có mã mới):
-
-```
-$ cd /opt/clever-skincare/app && sudo -u clever git pull
-$ sudo -u clever server/.venv/bin/pip install -r server/requirements.txt   # chỉ khi requirements.txt đổi
-$ sudo systemctl restart clever-skincare-api
-$ sleep 60; curl -s http://127.0.0.1:5100/health
-```
-
-Lưu ý: khi đổi thứ tự 8 lớp trong `server/api_server.py`, app cũ trên điện thoại người dùng sẽ hiển thị sai. Phải phát hành app mới cùng lúc.
-
-**Landing**: trên máy Windows chạy `sh scripts/build_landing.sh` (Git Bash), rồi chép **chỉ** nội dung `build/landing/` vào thư mục `root` của landing trên máy chủ (scp như bước 5). Không bao giờ chép cả thư mục `landing/` (có ảnh người thật, video, bản nháp).
-
-**App**: tăng số build (bước 13) → build (bước 14) → thử (bước 15) → tải `.aab` lên Play Console.
-
-**Phát APK qua landing**: nút "Tải cho Android" trên landing trỏ tới thư mục Google Drive của công ty. Sau bước 15, đổi tên `app-release.apk` thành `clever-skincare-<phiên bản>.apk` (vd `clever-skincare-1.0.0.apk`), tải lên thư mục đó, xoá hoặc chuyển bản cũ sang thư mục con để người dùng không tải nhầm. Thư mục phải chia sẻ "Bất kỳ ai có đường liên kết", quyền Người xem. Chỉ tải APK lên **sau khi** `/health` trên tên miền đã chạy (Phần 1).
+Tải `clever-skincare-<phiên bản>.apk` lên đó, chuyển bản cũ vào thư mục con để người dùng không tải nhầm. Thư mục phải chia sẻ "Bất kỳ ai có đường liên kết", quyền Người xem.
 
 ---
 
 ## Sự cố thường gặp
 
-| Hiện tượng | Nguyên nhân / cách xử lý |
+| Hiện tượng | Cách xử lý |
 |---|---|
-| `pip install` báo hết dung lượng | Thiếu ổ đĩa; thêm `--no-cache-dir`, hoặc xin thêm ổ |
-| Server tắt ngay, log có `Killed` | Thiếu RAM khi nạp 4 mô hình: xem "Chạy ít mô hình hơn" |
-| Log báo `FileNotFoundError: models/...pt` | Thiếu tệp mô hình hoặc sai quyền: làm lại bước 5, `ls -lh models/` |
-| `/health` có `"database": "unavailable"` | Sai `DATABASE_URL` hoặc PostgreSQL chưa chạy: `sudo systemctl status postgresql`, `sudo cat /etc/clever-skincare/api.env` |
-| `ImportError: libGL.so.1` | Chưa cài `libgl1`: làm lại bước 2 |
-| `curl https://.../health` trả trang HTML của landing | Caddy chưa nạp cấu hình mới hoặc sai khối: kiểm tra bước 9, `sudo journalctl -u caddy -n 50` |
-| `502 Bad Gateway` | Server Python chưa chạy hoặc đang nạp mô hình: đợi 1 phút, `sudo systemctl status clever-skincare-api` |
-| App báo hết thời gian chờ | Máy chủ chậm (app chờ tối đa 60 giây): xem CPU bằng `top`, cân nhắc giảm số mô hình |
-| Build báo `Keystore file ... not found` | Sai đường dẫn `storeFile` trong `key.properties` |
+| App báo không kết nối được máy chủ | Máy Windows: `curl -s https://clever-skincare.iclever.vn/health`. Ra `502`: vào server chạy `run_container.sh start` |
+| `start` báo "Không lên được" | Trên server: `tail -n 80 ~/clever-skincare/server/server.log` |
+| Log có `FileNotFoundError: models/...pt` | Thiếu tệp mô hình: làm lại 6.3 |
+| `/health` có `"database": "unavailable"` | Trên server: `sudo service postgresql start` rồi `run_container.sh stop` và `start` |
+| Log có `Killed` | Thiếu RAM: trên server `free -h`, báo anh leader |
+| `/auth/google` báo `google_disabled` | `api.env` thiếu dòng `GOOGLE_CLIENT_IDS`: làm lại 6.4 (chỉ phần `GOOGLE_CLIENT_IDS`) rồi `stop`, `start` |
+| Ổ đĩa đầy | Ổ `/home/duongnm` dùng chung với máy chủ vật lý (còn khoảng 33 GB): trên server `df -h ~`, xoá `~/landing-backups` cũ hoặc báo anh leader |
+| Build báo `Keystore file ... not found` | Sai `storeFile` trong `mobile/android/key.properties` |
 | Cài APK báo "xung đột gói" | Gỡ bản cũ trên điện thoại (khác khoá ký) rồi cài lại |
 
-### Chạy ít mô hình hơn
+## Việc còn thiếu
 
-Nếu máy chủ không đủ RAM/CPU cho 4 mô hình, thêm vào `/etc/clever-skincare/api.env`:
-
-```
-MODEL_PATH=models/best.pt,models/best_p2.pt
-```
-
-rồi `sudo systemctl restart clever-skincare-api`. Hai mô hình này dùng khoảng 1 GB RAM, nhanh gấp ~2 lần nhưng bắt được ít vùng hơn.
+- **Tự bật server khi devbox khởi động lại**: chưa có (không có systemd, cron). Nhờ anh leader thêm lệnh `bash /home/duongnm/clever-skincare/server/deploy/run_container.sh start` (chạy bằng user `duongnm`) vào phần khởi động của container.
+- **Sao lưu tự động**: chưa có, đang làm tay (Phần 5).
+- `/analyze` chưa giới hạn số lần gọi: trước khi quảng bá rộng nên thêm giới hạn tần suất.
+- Chưa có quên mật khẩu qua email (T-28, cần SMTP công ty).
 
 ## Bảo mật cần nhớ
 
-- Không bao giờ commit hoặc gửi qua chat: `key.properties`, `*.jks`, `/etc/clever-skincare/api.env`, mật khẩu cơ sở dữ liệu.
-- `/analyze` chưa có giới hạn số lần gọi: ai biết địa chỉ đều gọi được. Trước khi quảng bá rộng nên thêm giới hạn tần suất (rate limit) ở Caddy hoặc trong server.
-- Chưa có chức năng quên mật khẩu qua email (T-28, cần SMTP công ty).
+- Không bao giờ commit hoặc gửi qua chat: `mobile/android/key.properties`, `*.jks`, `~/.config/clever-skincare/api.env`, mật khẩu cơ sở dữ liệu, tệp `.dump` sao lưu.
+- Ảnh trong tập dữ liệu là riêng tư: không đưa lên git, landing hay tài liệu quảng cáo.

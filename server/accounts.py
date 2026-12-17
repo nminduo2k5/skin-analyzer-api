@@ -9,15 +9,24 @@ Biến môi trường:
                  postgresql+psycopg://clever:MAT_KHAU@127.0.0.1:5432/clever_skincare
                  Để trống: dùng SQLite tại server/data/clever_skincare.db (chỉ để chạy thử).
   SESSION_DAYS   số ngày một lần đăng nhập còn hiệu lực (mặc định 90)
+  GOOGLE_CLIENT_IDS  các OAuth client ID (cách nhau bởi dấu phẩy) được chấp nhận làm
+                 "aud" của ID token Google: client "Web application" dùng làm
+                 serverClientId trong app (và client iOS nếu có). Để trống: tắt
+                 đăng nhập Google (/auth/google trả 503).
 
 API (JSON; các API cần đăng nhập gửi header "Authorization: Bearer <token>"):
   POST   /auth/register   {email, password, name?}         -> 201 {token, user}
   POST   /auth/login      {email, password}                -> {token, user}
+  POST   /auth/google     {id_token}                       -> {token, user, created}
+         Đăng nhập bằng Google. Email Google đã xác minh trùng tài khoản có sẵn thì
+         gộp vào tài khoản đó; chưa có thì tạo tài khoản mới (không có mật khẩu).
   POST   /auth/logout                                      -> {}
   GET    /me                                               -> {user}
   PATCH  /me              {name?, skin_type?, birth_year?} -> {user}
   POST   /me/password     {current_password, new_password} -> {}   (đăng xuất mọi máy khác)
-  DELETE /me              {password}                       -> {}   (xoá tài khoản và toàn bộ lịch sử)
+         Tài khoản chưa có mật khẩu (chỉ đăng nhập Google) thì không cần current_password.
+  DELETE /me              {password} | {confirm: "DELETE"} -> {}   (xoá tài khoản và toàn bộ lịch sử)
+         confirm chỉ dùng cho tài khoản chưa có mật khẩu.
   GET    /history                                          -> {items, deleted}
   POST   /history/sync    {items: [...], deleted: [id...]} -> {items, deleted}
          Gộp lịch sử: ghi các mục gửi lên, đánh dấu xoá các mục trong deleted.
@@ -61,6 +70,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 log = logging.getLogger("skin-api.accounts")
 
 SESSION_DAYS = int(os.environ.get("SESSION_DAYS", "90"))
+GOOGLE_CLIENT_IDS = [c.strip() for c in os.environ.get("GOOGLE_CLIENT_IDS", "").split(",") if c.strip()]
+GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 NUM_CLASSES = 8
 
 # Chống dò mật khẩu: quá LOGIN_MAX_FAILS lần sai trong LOGIN_WINDOW giây thì khoá email đó.
@@ -83,6 +94,18 @@ users = Table(
     Column("skin_type", String(50)),
     Column("birth_year", Integer),
     Column("created_at", Integer, nullable=False),
+)
+
+# Tài khoản ngoài (Google) gắn với người dùng. Bảng riêng để không phải sửa bảng
+# users đang có dữ liệu. Người dùng chỉ đăng nhập Google có password_hash = "".
+identities = Table(
+    "identities",
+    metadata,
+    Column("provider", String(20), nullable=False),
+    Column("subject", String(255), nullable=False),
+    Column("user_id", String(36), nullable=False, index=True),
+    Column("created_at", Integer, nullable=False),
+    PrimaryKeyConstraint("provider", "subject"),
 )
 
 sessions = Table(
@@ -232,7 +255,13 @@ def _user_json(row):
         "name": row.name or "",
         "skin_type": row.skin_type,
         "birth_year": row.birth_year,
+        "has_password": bool(row.password_hash),
     }
+
+
+def _password_ok(row, password):
+    # Tài khoản chỉ đăng nhập Google không có mật khẩu: không mật khẩu nào khớp.
+    return bool(row.password_hash) and isinstance(password, str) and check_password_hash(row.password_hash, password)
 
 
 def _new_session(conn, user_id):
@@ -323,13 +352,82 @@ def login():
         raise ApiError(429, "rate_limited", "Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.")
     with _engine.begin() as conn:
         row = conn.execute(select(users).where(users.c.email == email)).first()
-        if row is None or not isinstance(password, str) or not check_password_hash(row.password_hash, password):
+        if row is None or not _password_ok(row, password):
             _record_fail(email)
             raise ApiError(401, "invalid_credentials", "Email hoặc mật khẩu không đúng.")
         _clear_fails(email)
         conn.execute(delete(sessions).where(sessions.c.expires_at <= _now()))
         token = _new_session(conn, row.id)
     return _ok(token=token, user=_user_json(row))
+
+
+_google_session = None
+
+
+def _verify_google_id_token(token):
+    """Kiểm tra chữ ký, hạn dùng, nơi cấp của ID token Google; trả về các claim."""
+    global _google_session
+    import google.auth.transport.requests
+    import requests
+    from google.oauth2 import id_token
+
+    if _google_session is None:
+        _google_session = requests.Session()
+    return id_token.verify_oauth2_token(token, google.auth.transport.requests.Request(session=_google_session))
+
+
+@bp.route("/auth/google", methods=["POST"])
+def login_google():
+    if not GOOGLE_CLIENT_IDS:
+        raise ApiError(503, "google_disabled", "Đăng nhập bằng Google chưa được bật.")
+    token = _body().get("id_token")
+    if not isinstance(token, str) or not token or len(token) > 4096:
+        raise ApiError(400, "bad_request", "Thiếu thông tin đăng nhập Google.")
+    try:
+        claims = _verify_google_id_token(token)
+    except ValueError:
+        raise ApiError(401, "invalid_google_token", "Không xác minh được tài khoản Google. Vui lòng thử lại.") from None
+    except Exception:  # Không tải được khoá công khai của Google (mạng, DNS...).
+        log.exception("Không kiểm tra được ID token Google")
+        raise ApiError(503, "google_unavailable", "Chưa kết nối được Google. Vui lòng thử lại sau.") from None
+    if (
+        claims.get("aud") not in GOOGLE_CLIENT_IDS
+        or claims.get("iss") not in GOOGLE_ISSUERS
+        or not claims.get("sub")
+        or claims.get("email_verified") is not True
+    ):
+        raise ApiError(401, "invalid_google_token", "Không xác minh được tài khoản Google. Vui lòng thử lại.")
+    subject = str(claims["sub"])
+    email = _normalize_email(claims.get("email"))
+    created = False
+    with _engine.begin() as conn:
+        link = conn.execute(
+            select(identities.c.user_id).where(identities.c.provider == "google", identities.c.subject == subject)
+        ).first()
+        row = conn.execute(select(users).where(users.c.id == link.user_id)).first() if link else None
+        if row is None:
+            # Email đã được Google xác minh: gộp vào tài khoản có cùng email nếu có.
+            row = conn.execute(select(users).where(users.c.email == email)).first()
+            if row is None:
+                user_id = str(uuid.uuid4())
+                name = claims.get("name") if isinstance(claims.get("name"), str) else ""
+                conn.execute(
+                    insert(users).values(
+                        id=user_id, email=email, password_hash="", name=_clean_name(name[:100]), created_at=_now()
+                    )
+                )
+                row = conn.execute(select(users).where(users.c.id == user_id)).one()
+                created = True
+            if link is not None:
+                conn.execute(
+                    delete(identities).where(identities.c.provider == "google", identities.c.subject == subject)
+                )
+            conn.execute(
+                insert(identities).values(provider="google", subject=subject, user_id=row.id, created_at=_now())
+            )
+        conn.execute(delete(sessions).where(sessions.c.expires_at <= _now()))
+        token = _new_session(conn, row.id)
+    return _ok(201 if created else 200, token=token, user=_user_json(row), created=created)
 
 
 @bp.route("/auth/logout", methods=["POST"])
@@ -386,8 +484,8 @@ def change_password():
     _check_password_rules(new_password)
     with _engine.begin() as conn:
         row = _current_user(conn)
-        current = data.get("current_password")
-        if not isinstance(current, str) or not check_password_hash(row.password_hash, current):
+        # Tài khoản chỉ đăng nhập Google được đặt mật khẩu lần đầu mà không cần mật khẩu cũ.
+        if row.password_hash and not _password_ok(row, data.get("current_password")):
             raise ApiError(403, "invalid_credentials", "Mật khẩu hiện tại không đúng.")
         conn.execute(
             update(users).where(users.c.id == row.id).values(password_hash=generate_password_hash(new_password))
@@ -402,10 +500,13 @@ def delete_me():
     data = _body()
     with _engine.begin() as conn:
         row = _current_user(conn)
-        password = data.get("password")
-        if not isinstance(password, str) or not check_password_hash(row.password_hash, password):
-            raise ApiError(403, "invalid_credentials", "Mật khẩu không đúng.")
+        if row.password_hash:
+            if not _password_ok(row, data.get("password")):
+                raise ApiError(403, "invalid_credentials", "Mật khẩu không đúng.")
+        elif data.get("confirm") != "DELETE":
+            raise ApiError(400, "confirm_required", "Vui lòng xác nhận xoá tài khoản.")
         conn.execute(delete(analyses).where(analyses.c.user_id == row.id))
+        conn.execute(delete(identities).where(identities.c.user_id == row.id))
         conn.execute(delete(sessions).where(sessions.c.user_id == row.id))
         conn.execute(delete(users).where(users.c.id == row.id))
     log.info("Đã xoá tài khoản %s", row.id)

@@ -22,10 +22,10 @@
 | ID | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
 | T-10 | Thử nút "Lưu ảnh" trên điện thoại Android thật (Android 10 trở xuống và 13+) | TODO | Chưa chạy trên thiết bị |
-| T-11 | App icon riêng (adaptive + themed + icon Play 512×512) | TODO | Đang dùng icon mặc định của Flutter. Theo `ICON_MASTER_PROMPT.md` mục I05, cần duyệt concept |
+| T-11 | App icon riêng (adaptive + themed + icon Play 512×512) | DONE | Từ `mobile/assets/icon/icon_app.png` (chủ dự án chọn), sinh bằng `scripts/gen_icons.py`: Android legacy + adaptive + monochrome, iOS, web, landing, logo trong app. Còn icon Play 512×512 khi lên store |
 | T-12 | Ảnh của người dùng không ra kết quả: xoay ảnh theo EXIF, ngưỡng `conf` 0.10 (đổi qua `CONF_THRESHOLD`) | DONE | pytest 17/17; ảnh xoay EXIF: server cũ 0 vùng, server mới 5 vùng (khớp ảnh thẳng) |
 | T-13 | Upload keystore + `key.properties` | BLOCKED | Chủ dự án tạo và giữ mật khẩu |
-| T-14 | Server production có HTTPS: API chạy chung tên miền `https://clever-skincare.iclever.vn` (Caddy chuyển `/analyze`, `/health`, `/auth/*`, `/me`, `/history` vào gunicorn) | TODO | Theo quyết định của leader. Script `scripts/deploy_server.bat` + `server/deploy/setup_server.sh` (tự làm mọi bước trừ Caddy), các bước: `docs/TRIEN_KHAI_A_Z.md`. Bản mới đã dựng + thử đạt trong container (`~/clever-skincare`, xem PROGRESS 16/12). Đã bật bản mới ở cổng 5000 (16/12). Còn: (2) leader thêm `/auth/*`, `/me`, `/me/*`, `/history`, `/history/*` vào Caddy; (3) sao lưu DB định kỳ (container không có cron) |
+| T-14 | Server production có HTTPS: API chạy chung tên miền `https://clever-skincare.iclever.vn` (Caddy chuyển `/analyze`, `/health`, `/auth/*`, `/me`, `/history` vào gunicorn) | TODO | Theo quyết định của leader. Script `scripts/deploy_server.bat` + `server/deploy/setup_server.sh` (tự làm mọi bước trừ Caddy), các bước: `docs/TRIEN_KHAI_A_Z.md`. Bản mới đã dựng + thử đạt trong container (`~/clever-skincare`, xem PROGRESS 16/12). Đã bật bản mới ở cổng 5000 (16/12). Caddy đã chuyển đủ đường dẫn (17/12). `deploy_server.bat` + `setup_server.sh` dành cho máy có systemd, không dùng cho devbox. Còn: sao lưu DB tự động và tự bật server khi devbox khởi động lại (không có cron/systemd, cần leader) |
 | T-15 | Tài khoản Google Play Console (tổ chức iClever) | BLOCKED | Công ty đăng ký, cần D-U-N-S |
 | T-16 | Store listing, Data safety, khai báo app sức khoẻ, xếp loại nội dung | TODO | Xem `MASTER_PROMPT.md` mục 16 |
 | T-17 | Danh mục sản phẩm của đối tác thật (tên, thương hiệu, giá) thay dữ liệu mẫu trong `mobile/lib/data/product_catalog.dart`, rồi đặt `productCatalogIsSample = false` | BLOCKED | Công ty cung cấp danh sách đối tác đã ký |
@@ -44,5 +44,6 @@
 | T-24 | Cải thiện mô hình mụn dày đặc / ảnh chụp nghiêng (thêm dữ liệu, huấn luyện lại) | TODO | Ảnh test 128e2bd4-13: 6 nhãn mụn, cả 2 mô hình chỉ bắt 1–2 ở mọi ngưỡng và imgsz 640/960/1280 |
 | T-32 | Giao diện app hướng người dùng nữ, bớt cảm giác "app AI": hướng A "Nhật ký da" (hồng gỗ, Lora + Be Vietnam Pro, thanh điều hướng Material 3) | DONE | flutter analyze sạch, flutter test 29/29; ảnh soát 8 màn. Chưa chạy trên máy thật |
 | T-34 | Landing: nút "Tải cho Android" trỏ thư mục Google Drive chứa APK; câu hỏi cách cài APK | DONE | Chưa lên trang đang chạy (cần T-26). Chỉ đặt APK vào Drive sau khi T-14 xong |
+| T-35 | Bật đăng nhập Google: tạo OAuth client (Web + Android SHA-1) trên Google Cloud của công ty, đặt `GOOGLE_CLIENT_IDS` trên server, build với `GOOGLE_SERVER_CLIENT_ID`, thử trên máy thật | TODO | Mã đã xong; các bước: `docs/DANG_NHAP_GOOGLE.md`. Cần Caddy chuyển `/auth/*` |
 | T-33 | Landing đổi theo bảng màu, font của app (hướng A) cho đồng bộ | TODO | Tuỳ chọn |
 | T-21 | Kiểm thử trên thiết bị thật trước phát hành (luồng chính, từ chối quyền, mất mạng) | TODO | |

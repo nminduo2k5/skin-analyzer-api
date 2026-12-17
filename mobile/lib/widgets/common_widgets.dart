@@ -253,6 +253,36 @@ class SectionTitle extends StatelessWidget {
 }
 
 /// Ô tròn nền nhạt chứa biểu tượng, dùng ở đầu các dòng danh sách.
+/// Logo Clever Skincare (tạo bằng `scripts/gen_icons.py`).
+class AppLogo extends StatelessWidget {
+  final double size;
+
+  const AppLogo({super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.225);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: AppColors.line),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Image.asset(
+          'assets/icon/logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          semanticLabel: 'Logo Clever Skincare',
+        ),
+      ),
+    );
+  }
+}
+
 class IconBadge extends StatelessWidget {
   final IconData icon;
   final Color color;

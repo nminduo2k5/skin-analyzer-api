@@ -31,7 +31,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const IconBadge(icon: LucideIcons.scanFace, size: 64),
+                    const AppLogo(size: 72),
                     const SizedBox(height: 20),
                     const Text(
                       'Chào mừng đến với ${AppConfig.appName}',

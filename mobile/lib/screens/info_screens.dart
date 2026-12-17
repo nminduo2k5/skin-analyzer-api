@@ -7,15 +7,17 @@ import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 
 class _InfoSection extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final String title;
   final String body;
 
   const _InfoSection({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.body,
-  });
+  }) : assert(icon != null || leading != null);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,7 @@ class _InfoSection extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconBadge(icon: icon, size: 40),
+            leading ?? IconBadge(icon: icon!, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -141,6 +143,8 @@ class PrivacyInfoScreen extends StatelessWidget {
                 'Nếu bạn đăng nhập, máy chủ của iClever lưu email, mật khẩu đã '
                 'mã hoá một chiều, hồ sơ và kết quả phân tích (điểm, loại vấn '
                 'đề, số vùng, thời gian) để sao lưu và đồng bộ giữa các máy. '
+                'Đăng nhập bằng Google thì chỉ nhận email, tên và mã tài khoản '
+                'Google, không nhận mật khẩu Google. '
                 'Ảnh khuôn mặt không bao giờ được tải lên tài khoản. Bạn có thể '
                 'xoá tài khoản cùng toàn bộ dữ liệu này bất cứ lúc nào ở tab '
                 'Tài khoản.',
@@ -246,7 +250,7 @@ class AboutScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: const [
           _InfoSection(
-            icon: LucideIcons.sparkles,
+            leading: AppLogo(size: 40),
             title: AppConfig.appName,
             body:
                 'Ứng dụng dùng mô hình thị giác máy tính để phát hiện và đếm '

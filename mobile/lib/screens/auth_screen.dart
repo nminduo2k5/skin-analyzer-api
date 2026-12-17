@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -75,8 +77,34 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _google() async {
+    final account = AppScope.of(context).account;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (!await account.signInWithGoogle()) return;
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đã đăng nhập bằng Google. Lịch sử của bạn sẽ được đồng bộ.',
+          ),
+        ),
+      );
+    } on AccountException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canUseGoogle = AppScope.of(context).account.canUseGoogle;
     return Scaffold(
       appBar: AppBar(title: Text(_register ? 'Tạo tài khoản' : 'Đăng nhập')),
       body: Form(
@@ -90,6 +118,20 @@ class _AuthScreenState extends State<AuthScreen> {
               style: TextStyle(color: AppColors.muted, height: 1.45),
             ),
             const SizedBox(height: 20),
+            if (canUseGoogle) ...[
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _google,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.text,
+                  side: const BorderSide(color: AppColors.line, width: 1.5),
+                ),
+                icon: const GoogleLogo(size: 20),
+                label: const Text('Tiếp tục với Google'),
+              ),
+              const SizedBox(height: 20),
+              const _OrDivider(),
+              const SizedBox(height: 20),
+            ],
             if (_register) ...[
               TextFormField(
                 controller: _name,
@@ -304,7 +346,9 @@ class AccountSyncCard extends StatelessWidget {
                 children: [
                   TextButton(
                     onPressed: () => _changePassword(context, account),
-                    child: const Text('Đổi mật khẩu'),
+                    child: Text(
+                      user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu',
+                    ),
                   ),
                   TextButton(
                     onPressed: () => _logout(context, account),
@@ -341,19 +385,37 @@ class AccountSyncCard extends StatelessWidget {
     AccountService account,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final hasPassword = account.user?.hasPassword ?? true;
     final done = await showDialog<bool>(
       context: context,
-      builder: (_) => _PasswordDialog(
-        title: 'Đổi mật khẩu',
-        fields: const ['Mật khẩu hiện tại', 'Mật khẩu mới (ít nhất 8 ký tự)'],
-        confirmLabel: 'Đổi mật khẩu',
-        action: (v) => account.changePassword(current: v[0], next: v[1]),
-      ),
+      builder: (_) => hasPassword
+          ? _PasswordDialog(
+              title: 'Đổi mật khẩu',
+              fields: const [
+                'Mật khẩu hiện tại',
+                'Mật khẩu mới (ít nhất 8 ký tự)',
+              ],
+              confirmLabel: 'Đổi mật khẩu',
+              action: (v) => account.changePassword(current: v[0], next: v[1]),
+            )
+          : _PasswordDialog(
+              title: 'Đặt mật khẩu',
+              message:
+                  'Bạn đang đăng nhập bằng Google. Đặt mật khẩu để có thể '
+                  'đăng nhập bằng email trên máy khác.',
+              fields: const ['Mật khẩu mới (ít nhất 8 ký tự)'],
+              confirmLabel: 'Đặt mật khẩu',
+              action: (v) => account.changePassword(next: v[0]),
+            ),
     );
     if (done == true) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Đã đổi mật khẩu. Các máy khác đã được đăng xuất.'),
+        SnackBar(
+          content: Text(
+            hasPassword
+                ? 'Đã đổi mật khẩu. Các máy khác đã được đăng xuất.'
+                : 'Đã đặt mật khẩu. Bạn có thể đăng nhập bằng email.',
+          ),
         ),
       );
     }
@@ -364,6 +426,7 @@ class AccountSyncCard extends StatelessWidget {
     AccountService account,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final hasPassword = account.user?.hasPassword ?? true;
     final done = await showDialog<bool>(
       context: context,
       builder: (_) => _PasswordDialog(
@@ -371,10 +434,12 @@ class AccountSyncCard extends StatelessWidget {
         message:
             'Tài khoản và toàn bộ lịch sử đã sao lưu trên máy chủ sẽ bị xoá '
             'vĩnh viễn. Lịch sử trên máy này vẫn giữ nguyên.',
-        fields: const ['Nhập mật khẩu để xác nhận'],
+        fields: hasPassword ? const ['Nhập mật khẩu để xác nhận'] : const [],
         confirmLabel: 'Xoá tài khoản',
         destructive: true,
-        action: (v) => account.deleteAccount(password: v[0]),
+        action: (v) => hasPassword
+            ? account.deleteAccount(password: v[0])
+            : account.deleteAccount(),
       ),
     );
     if (done == true) {
@@ -483,4 +548,86 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       ],
     );
   }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(child: Divider()),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'hoặc dùng email',
+            style: TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+        ),
+        Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+/// Logo chữ G bốn màu của Google, vẽ bằng code (không cần tệp ảnh).
+class GoogleLogo extends StatelessWidget {
+  final double size;
+
+  const GoogleLogo({super.key, this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: const CustomPaint(painter: _GoogleLogoPainter()),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  const _GoogleLogoPainter();
+
+  static const _blue = Color(0xFF4285F4);
+  static const _green = Color(0xFF34A853);
+  static const _yellow = Color(0xFFFBBC05);
+  static const _red = Color(0xFFEA4335);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final stroke = s * 0.2;
+    final center = Offset(s / 2, s / 2);
+    final rect = Rect.fromCircle(center: center, radius: (s - stroke) / 2);
+    double rad(double deg) => deg * math.pi / 180;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    // Góc tính theo chiều kim đồng hồ từ hướng 3 giờ; chừa khe ở góc trên phải.
+    void arc(Color color, double from, double to) => canvas.drawArc(
+      rect,
+      rad(from),
+      rad(to - from),
+      false,
+      paint..color = color,
+    );
+    arc(_blue, 0, 45);
+    arc(_green, 45, 135);
+    arc(_yellow, 135, 210);
+    arc(_red, 210, 318);
+    // Thanh ngang của chữ G.
+    canvas.drawRect(
+      Rect.fromLTRB(
+        s / 2,
+        s / 2 - stroke / 2,
+        s - stroke * 0.05,
+        s / 2 + stroke / 2,
+      ),
+      Paint()..color = _blue,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

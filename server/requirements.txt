@@ -9,3 +9,6 @@ opencv-python-headless
 # Tài khoản + lịch sử (accounts.py)
 sqlalchemy>=2.0,<3
 psycopg[binary]>=3.1,<4
+# Đăng nhập Google: kiểm tra chữ ký ID token
+google-auth>=2.30,<3
+requests>=2.31

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_config.dart';
 import '../models/analysis_history.dart';
 import 'app_prefs.dart';
+import 'google_auth.dart';
 import 'history_repository.dart';
 
 /// Lỗi tài khoản, kèm thông báo đọc được cho người dùng.
@@ -29,12 +30,16 @@ class AccountUser {
   final String? skinType;
   final int? birthYear;
 
+  /// false: tài khoản chỉ đăng nhập bằng Google, chưa đặt mật khẩu.
+  final bool hasPassword;
+
   const AccountUser({
     required this.id,
     required this.email,
     required this.name,
     this.skinType,
     this.birthYear,
+    this.hasPassword = true,
   });
 
   static AccountUser? tryParse(Object? raw) {
@@ -49,6 +54,7 @@ class AccountUser {
       name: raw['name'] is String ? raw['name'] as String : '',
       skinType: raw['skin_type'] is String ? raw['skin_type'] as String : null,
       birthYear: year is num ? year.toInt() : null,
+      hasPassword: raw['has_password'] != false,
     );
   }
 
@@ -58,6 +64,7 @@ class AccountUser {
     'name': name,
     'skin_type': skinType,
     'birth_year': birthYear,
+    'has_password': hasPassword,
   };
 }
 
@@ -71,7 +78,9 @@ class AccountService extends ChangeNotifier {
     required AppPrefs prefs,
     http.Client? client,
     String? baseUrl,
+    GoogleIdTokenSource? google,
   }) : _storage = storage,
+       _google = google ?? GoogleSignInSource(),
        _history = history,
        _prefs = prefs,
        _client = client ?? http.Client(),
@@ -110,6 +119,7 @@ class AccountService extends ChangeNotifier {
   final AppPrefs _prefs;
   final http.Client _client;
   final String _baseUrl;
+  final GoogleIdTokenSource _google;
 
   String? _token;
   AccountUser? _user;
@@ -156,6 +166,36 @@ class AccountService extends ChangeNotifier {
     await _signedIn(body);
   }
 
+  /// Bản build này có bật đăng nhập Google không.
+  bool get canUseGoogle => _google.isAvailable;
+
+  /// Đăng nhập (hoặc tạo tài khoản) bằng Google. Trả về false khi người dùng huỷ.
+  ///
+  /// Email Google trùng tài khoản đã đăng ký thì máy chủ gộp vào tài khoản đó.
+  Future<bool> signInWithGoogle() async {
+    final String? idToken;
+    try {
+      idToken = await _google.signIn();
+    } on GoogleAuthException catch (e) {
+      throw AccountException('google_failed', e.message);
+    }
+    if (idToken == null) return false;
+    try {
+      final body = await _call(
+        'POST',
+        '/auth/google',
+        body: {'id_token': idToken},
+        authed: false,
+      );
+      await _signedIn(body);
+    } on AccountException {
+      // Lần sau cho chọn lại tài khoản Google khác.
+      await _google.signOut();
+      rethrow;
+    }
+    return true;
+  }
+
   /// Đăng xuất. Lịch sử trên máy vẫn giữ nguyên.
   Future<void> logout() async {
     if (_token != null) {
@@ -165,23 +205,42 @@ class AccountService extends ChangeNotifier {
         // Không gọi được máy chủ thì vẫn đăng xuất trên máy.
       }
     }
+    await _google.signOut();
     await _clearSession();
   }
 
-  Future<void> changePassword({
-    required String current,
-    required String next,
-  }) async {
+  /// Đổi mật khẩu. Tài khoản chưa có mật khẩu (đăng nhập Google) thì bỏ
+  /// [current] để đặt mật khẩu lần đầu, sau đó đăng nhập bằng email được.
+  Future<void> changePassword({String? current, required String next}) async {
     await _call(
       'POST',
       '/me/password',
-      body: {'current_password': current, 'new_password': next},
+      body: {'current_password': ?current, 'new_password': next},
     );
+    final user = _user;
+    if (user != null && !user.hasPassword) {
+      await _setUser(
+        AccountUser(
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          skinType: user.skinType,
+          birthYear: user.birthYear,
+        ),
+      );
+      notifyListeners();
+    }
   }
 
   /// Xoá tài khoản cùng toàn bộ lịch sử trên máy chủ. Lịch sử trên máy giữ nguyên.
-  Future<void> deleteAccount({required String password}) async {
-    await _call('DELETE', '/me', body: {'password': password});
+  /// Tài khoản chưa có mật khẩu thì không cần [password].
+  Future<void> deleteAccount({String? password}) async {
+    await _call(
+      'DELETE',
+      '/me',
+      body: password == null ? {'confirm': 'DELETE'} : {'password': password},
+    );
+    await _google.signOut();
     await _clearSession();
   }
 

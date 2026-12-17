@@ -1,0 +1,102 @@
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../app_config.dart';
+
+/// Lỗi khi đăng nhập Google, kèm thông báo cho người dùng.
+class GoogleAuthException implements Exception {
+  final String message;
+
+  const GoogleAuthException(this.message);
+
+  @override
+  String toString() => 'GoogleAuthException($message)';
+}
+
+/// Nguồn ID token Google. Máy chủ xác minh token này rồi cấp phiên đăng nhập.
+abstract class GoogleIdTokenSource {
+  /// Có bật đăng nhập Google trên bản build này không.
+  bool get isAvailable;
+
+  /// Mở hộp chọn tài khoản Google. Trả về null khi người dùng huỷ.
+  Future<String?> signIn();
+
+  /// Quên tài khoản đã chọn, lần sau sẽ hỏi lại.
+  Future<void> signOut();
+}
+
+/// Đăng nhập Google qua gói `google_sign_in` (Credential Manager trên Android).
+///
+/// Cấu hình lúc build (xem docs/DANG_NHAP_GOOGLE.md):
+///   --dart-define=GOOGLE_SERVER_CLIENT_ID=(client "Web application")
+///   --dart-define=GOOGLE_IOS_CLIENT_ID=(client iOS, chỉ iOS)
+class GoogleSignInSource implements GoogleIdTokenSource {
+  Future<void>? _init;
+
+  bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  bool get isAvailable {
+    if (kIsWeb || AppConfig.googleServerClientId.isEmpty) return false;
+    if (_isIos) return AppConfig.googleIosClientId.isNotEmpty;
+    return defaultTargetPlatform == TargetPlatform.android;
+  }
+
+  Future<void> _ensureInit() => _init ??= GoogleSignIn.instance.initialize(
+    clientId: _isIos ? AppConfig.googleIosClientId : null,
+    serverClientId: AppConfig.googleServerClientId,
+  );
+
+  @override
+  Future<String?> signIn() async {
+    if (!isAvailable) {
+      throw const GoogleAuthException(
+        'Đăng nhập bằng Google chưa được bật trên bản này.',
+      );
+    }
+    try {
+      await _ensureInit();
+      final account = await GoogleSignIn.instance.authenticate();
+      final token = account.authentication.idToken;
+      if (token == null || token.isEmpty) {
+        throw const GoogleAuthException(
+          'Google không trả về thông tin đăng nhập. Vui lòng thử lại.',
+        );
+      }
+      return token;
+    } on GoogleSignInException catch (e) {
+      switch (e.code) {
+        case GoogleSignInExceptionCode.canceled:
+        case GoogleSignInExceptionCode.interrupted:
+          return null;
+        case GoogleSignInExceptionCode.clientConfigurationError:
+        case GoogleSignInExceptionCode.providerConfigurationError:
+          debugPrint('Google Sign-In cấu hình sai: ${e.code} ${e.description}');
+          throw const GoogleAuthException(
+            'Đăng nhập Google chưa được cấu hình đúng. Vui lòng dùng email '
+            'hoặc liên hệ hỗ trợ.',
+          );
+        case GoogleSignInExceptionCode.uiUnavailable:
+          throw const GoogleAuthException(
+            'Máy này chưa có tài khoản Google hoặc chưa hỗ trợ đăng nhập '
+            'Google. Vui lòng dùng email.',
+          );
+        default:
+          debugPrint('Google Sign-In lỗi: ${e.code} ${e.description}');
+          throw const GoogleAuthException(
+            'Không đăng nhập được bằng Google. Vui lòng thử lại.',
+          );
+      }
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    if (_init == null) return;
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (e) {
+      debugPrint('Google signOut lỗi: $e');
+    }
+  }
+}

@@ -32,6 +32,20 @@ class AppConfig {
     return 'http://127.0.0.1:5000';
   }
 
+  /// OAuth client "Web application" trên Google Cloud (project clever-skincare),
+  /// dùng làm serverClientId để Google cấp ID token cho máy chủ. Không phải bí
+  /// mật. Truyền GOOGLE_SERVER_CLIENT_ID= (rỗng) lúc build để ẩn nút Google.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue:
+        '939603821185-0llv2uesmkqrt46m4gge0evn6njvj3v7.apps.googleusercontent.com',
+  );
+
+  /// OAuth client iOS (chỉ cần khi build iOS).
+  static const String googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
+
   /// Thời gian chờ tối đa cho một lần phân tích.
   static const Duration analyzeTimeout = Duration(seconds: 60);
 

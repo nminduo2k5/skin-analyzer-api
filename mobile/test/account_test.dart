@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skin_app/models/analysis_history.dart';
 import 'package:skin_app/services/account_service.dart';
 import 'package:skin_app/services/app_prefs.dart';
+import 'package:skin_app/services/google_auth.dart';
 import 'package:skin_app/services/history_repository.dart';
 import 'package:skin_app/services/history_store.dart';
 
@@ -34,6 +35,22 @@ class FakeServer {
     );
 
     final path = request.url.path;
+    if (path == '/auth/google') {
+      if (body['id_token'] != 'google-id-token') {
+        return json({
+          'success': false,
+          'code': 'invalid_google_token',
+          'error': 'Không xác minh được tài khoản Google. Vui lòng thử lại.',
+        }, 401);
+      }
+      profile = {...profile, 'email': 'chi@gmail.com', 'has_password': false};
+      return json({
+        'success': true,
+        'token': 'tok',
+        'user': profile,
+        'created': true,
+      });
+    }
     if (path == '/auth/login') {
       if (body['password'] != 'matkhau123') {
         return json({
@@ -64,6 +81,13 @@ class FakeServer {
         'deleted': deleted.toList(),
       });
     }
+    if (path == '/me/password') {
+      profile = {...profile, 'has_password': true};
+      return json({'success': true});
+    }
+    if (path == '/me' && request.method == 'DELETE') {
+      return json({'success': true});
+    }
     if (path == '/auth/logout') return json({'success': true});
     return json({'success': false}, 404);
   });
@@ -80,8 +104,28 @@ AnalysisHistory entry(int score, {String? uid, String image = 'a.jpg'}) =>
       createdAt: DateTime(2026, 12, 16, 9, score),
     );
 
+/// Nguồn Google giả: trả token cố định, hoặc null khi "người dùng huỷ".
+class FakeGoogle implements GoogleIdTokenSource {
+  String? token = 'google-id-token';
+  Object? error;
+  int signOuts = 0;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<String?> signIn() async {
+    if (error != null) throw error!;
+    return token;
+  }
+
+  @override
+  Future<void> signOut() async => signOuts++;
+}
+
 Future<(AccountService, HistoryRepository, AppPrefs, FakeServer)> setup({
   Map<String, Object> stored = const {},
+  GoogleIdTokenSource? google,
 }) async {
   SharedPreferences.setMockInitialValues(stored);
   final storage = await SharedPreferences.getInstance();
@@ -95,6 +139,7 @@ Future<(AccountService, HistoryRepository, AppPrefs, FakeServer)> setup({
     prefs: prefs,
     client: server.client,
     baseUrl: 'https://api.test',
+    google: google,
   );
   return (account, history, prefs, server);
 }
@@ -210,5 +255,93 @@ void main() {
     );
     expect(again.isSignedIn, isTrue);
     expect(again.user!.email, 'an@example.com');
+  });
+
+  group('đăng nhập Google', () {
+    test(
+      'thành công: lưu phiên, tài khoản chưa có mật khẩu, sao lưu lịch sử',
+      () async {
+        final google = FakeGoogle();
+        final (account, history, _, server) = await setup(google: google);
+        await history.add(entry(41));
+        expect(await account.signInWithGoogle(), isTrue);
+        expect(account.isSignedIn, isTrue);
+        expect(account.user!.email, 'chi@gmail.com');
+        expect(account.user!.hasPassword, isFalse);
+        final sent = server.requests.firstWhere(
+          (r) => r.url.path == '/auth/google',
+        );
+        expect(jsonDecode(sent.body), {'id_token': 'google-id-token'});
+        expect(server.items, hasLength(1));
+      },
+    );
+
+    test('người dùng huỷ: không gọi máy chủ, vẫn chưa đăng nhập', () async {
+      final google = FakeGoogle()..token = null;
+      final (account, _, _, server) = await setup(google: google);
+      expect(await account.signInWithGoogle(), isFalse);
+      expect(account.isSignedIn, isFalse);
+      expect(server.requests, isEmpty);
+    });
+
+    test('lỗi Google hoặc máy chủ từ chối: báo lỗi tiếng Việt', () async {
+      final google = FakeGoogle()
+        ..error = const GoogleAuthException(
+          'Đăng nhập Google chưa được cấu hình đúng.',
+        );
+      final (account, _, _, _) = await setup(google: google);
+      await expectLater(
+        account.signInWithGoogle(),
+        throwsA(
+          isA<AccountException>().having(
+            (e) => e.message,
+            'message',
+            contains('cấu hình'),
+          ),
+        ),
+      );
+      google
+        ..error = null
+        ..token = 'token-gia';
+      await expectLater(
+        account.signInWithGoogle(),
+        throwsA(
+          isA<AccountException>().having(
+            (e) => e.code,
+            'code',
+            'invalid_google_token',
+          ),
+        ),
+      );
+      // Bị từ chối thì quên tài khoản Google để lần sau chọn lại.
+      expect(google.signOuts, 1);
+      expect(account.isSignedIn, isFalse);
+    });
+
+    test('đặt mật khẩu lần đầu không gửi mật khẩu cũ', () async {
+      final (account, _, _, server) = await setup(google: FakeGoogle());
+      await account.signInWithGoogle();
+      await account.changePassword(next: 'matkhaumoi1');
+      final sent = server.requests.lastWhere(
+        (r) => r.url.path == '/me/password',
+      );
+      expect(jsonDecode(sent.body), {'new_password': 'matkhaumoi1'});
+      expect(account.user!.hasPassword, isTrue);
+    });
+
+    test(
+      'xoá tài khoản chưa có mật khẩu gửi xác nhận, đăng xuất cả Google',
+      () async {
+        final google = FakeGoogle();
+        final (account, _, _, server) = await setup(google: google);
+        await account.signInWithGoogle();
+        await account.deleteAccount();
+        final sent = server.requests.lastWhere((r) => r.url.path == '/me');
+        expect(sent.method, 'DELETE');
+        expect(jsonDecode(sent.body), {'confirm': 'DELETE'});
+        expect(account.isSignedIn, isFalse);
+        expect(google.signOuts, 1);
+      },
+    );
   });
 }

@@ -2,6 +2,20 @@
 
 Ghi mới nhất lên đầu. Chỉ ghi kết quả đã kiểm chứng.
 
+## 17/12/2026
+
+- Viết lại `docs/TRIEN_KHAI_A_Z.md` theo đúng server thật (devbox `ssh -p 2216 duongnm@100.92.227.67`, `run_container.sh`, cổng 5000, `~/.config/clever-skincare/api.env`, landing `~/landing`): bỏ hết chỗ phải tự điền và phần systemd/`/opt`/cổng 5100. Đã thử thật các lệnh kiểm tra (`status`, `/health`, `tailscale switch --list`, kiểm tra SHA256 3 mô hình: OK).
+
+- Landing mới đã lên trang thật (nút tải APK qua Drive, icon mới, Facebook/TikTok). Leader trỏ Caddy sang `/home/duongnm/landing` trong devbox; từ nay tự cập nhật bằng `bash scripts/deploy_landing.sh` (đã chạy thử: 7 tệp trả 200).
+- Landing: thêm dòng "Theo dõi Clever Skincare" với nút Facebook, TikTok ngay dưới nút tải APK; nút mạng xã hội ở cuối 3 trang có thêm chữ. Đã đưa lên trang thật bằng `deploy_landing.sh`.
+- Landing: thu nhỏ link Facebook/TikTok ("Theo dõi:" dạng chữ nhỏ). Thêm video giới thiệu 27 giây (bản v2, `gioi-thieu.mp4` + ảnh bìa `gioi-thieu-poster.jpg`) cạnh mục "Ba bước đơn giản"; chủ dự án xác nhận ảnh người trong video có sự đồng ý/bản quyền. Video còn ghi "Xử lý xong là xoá", "Lịch sử trên máy bạn", nút Google Play và màu/logo cũ: cần làm bản mới.
+
+- Leader đã thêm `/auth/*`, `/me`, `/history` vào Caddy. Kiểm tra qua `https://clever-skincare.iclever.vn`: đăng ký → đồng bộ lịch sử → hồ sơ → xoá tài khoản thử đều đạt; `/auth/google` trả `invalid_google_token` với token sai (Google đã bật trên server). Landing trên máy chủ vẫn là bản 16/12 (chưa có nút APK, icon, link Facebook/TikTok).
+- Thanh điều hướng mới: Trang chủ · Lịch sử · nút Soi da tròn nổi ở giữa · Sản phẩm · Tài khoản (đối xứng, nhãn thẳng hàng).
+- Đăng nhập bằng Google bên cạnh email + mật khẩu: server `POST /auth/google` (google-auth kiểm tra chữ ký ID token, `GOOGLE_CLIENT_IDS`), bảng `identities` mới (không sửa bảng cũ), gộp tài khoản theo email Google đã xác minh, tài khoản chỉ Google đặt mật khẩu / xoá bằng xác nhận; app `google_sign_in` 7.2, nút "Tiếp tục với Google" (ẩn khi build thiếu `GOOGLE_SERVER_CLIENT_ID`). Cập nhật `privacy.html` và màn Quyền riêng tư. Hướng dẫn cấu hình: `docs/DANG_NHAP_GOOGLE.md`. Kiểm chứng: pytest 50/50 (6 test Google, thư viện thật từ chối token giả), flutter test 34/34, analyze sạch, build APK release 50,6 MB. **Chưa thử đăng nhập Google thật** (chưa có OAuth client).
+- Icon mới cho app và landing từ `mobile/assets/icon/icon_app.png`: `scripts/gen_icons.py` tách nét vẽ khỏi nền ô (khử bóng đổ), tạo icon Android (legacy, adaptive, monochrome Android 13), iOS, web, favicon + logo landing, logo trong màn chào mừng và Về ứng dụng. Phiên bản app 1.0.1+2. Kiểm chứng: flutter analyze sạch, flutter test 29/29, ảnh soát icon ở dạng vuông/tròn/đơn sắc/16–48px.
+- Chủ dự án cài `clever-skincare-1.0.0.apk` (release, ký khoá công ty, `API_BASE_URL=https://clever-skincare.iclever.vn`) lên điện thoại thật: phân tích ảnh chạy được với server AI trên máy chủ công ty (4 mô hình), không cần máy dev hay ngrok.
+
 ## 16/12/2026
 
 - Máy chủ API thực tế: container Docker `42722a6cef17` trên `servericlever2`, vào qua Tailscale (mạng `namto908.github`): `ssh -p 2216 duongnm@100.92.227.67`. Ubuntu 22.04, 20 CPU, 47 GB RAM, sudo, không có systemd. Caddy trên máy chủ chính đã chuyển `/health`, `/analyze` của `clever-skincare.iclever.vn` vào cổng 5000 của container, nơi đang chạy bản `main` cũ (`~/skin-analyzer-api`, 1 mô hình, không phải mình dựng). Đã dựng bản mới ở `~/clever-skincare` (nhánh `feat/accounts-ensemble`, 4 mô hình đã kiểm tra SHA256, PostgreSQL 14 chỉ nghe localhost, `~/.config/clever-skincare/api.env` quyền 600, script `server/deploy/run_container.sh`). Chạy thử ở `127.0.0.1:5100`: `/health` đủ 4 mô hình + database ok, phân tích ~5 s/ảnh, đăng ký → đồng bộ → đăng nhập lại → xoá tài khoản đều đạt; đã tắt bản thử. Chủ dự án đồng ý: đã dừng bản cũ, bản mới chạy ở cổng 5000. Kiểm tra qua `https://clever-skincare.iclever.vn`: `/health` đủ 4 mô hình + database ok, `/analyze` ~6 s/ảnh. Caddy chưa có `/auth/*`, `/me`, `/history` (trả 404, chờ leader). Bản cũ giữ ở `~/skin-analyzer-api` để quay lại nếu cần.
