@@ -7,7 +7,9 @@ Ghi mới nhất lên đầu. Chỉ ghi kết quả đã kiểm chứng.
 - Sự cố server 19/12: devbox bị dựng lại lần 3, khoảng 09:03 giờ VN (hostname → `4dc6c70c98ee`). Lệnh tự khởi động bật **bản cũ** `~/skin-analyzer-api`: 1 mô hình, `/auth/google` và `/me` trả 404, Postgres không chạy.
   - Cách xử lý: cài lại gói và bật DB từ `~/pgdata` khi bản cũ vẫn chạy, rồi tắt bản cũ và chạy `run_container.sh start`.
   - Kiểm chứng qua tên miền: /health đủ 4 mô hình + database ok; /auth/google và /me trả 401; landing 200; dữ liệu tài khoản còn nguyên (users = 1).
-  - Việc còn lại: leader đổi lệnh tự khởi động sang `bash ~/clever-skincare/server/deploy/run_container.sh start`.
+  - Leader để mình tự xử lý lệnh tự khởi động. Đã đặt `~/skin-analyzer-api/server/gunicorn.conf.py` (bản sao: `server/deploy/autostart_gunicorn.conf.py`): lệnh tự khởi động gọi gunicorn của bản cũ thì sẽ chuyển sang `run_container.sh start`.
+  - Kiểm chứng: chạy đúng lệnh tự khởi động trên cổng 5099. Bản cũ không bật, file chuyển sang `run_container.sh`, ghi vào `autostart.log`; bản mới trên cổng 5000 không bị ảnh hưởng.
+  - Chưa kiểm chứng: lần dựng lại thật. Sau lần dựng lại tới cần kiểm tra `/auth/google` trả 401.
 
 ## 18/12/2026
 

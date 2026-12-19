@@ -508,7 +508,12 @@ Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không c�
 
 ## Việc còn thiếu
 
-- **Tự bật server khi devbox khởi động lại / bị dựng lại**: ngày 18/12 devbox bị dựng lại và lệnh tự khởi động bật **bản cũ** `~/skin-analyzer-api`. Lệnh đúng (chạy bằng user `duongnm`): `bash /home/duongnm/clever-skincare/server/deploy/run_container.sh start`. Script tự cài lại `postgresql`, `libgl1` nếu thiếu và bật cơ sở dữ liệu từ `~/pgdata`.
+- **Tự bật server khi devbox bị dựng lại** (đã xử lý 19/12): lệnh tự khởi động của leader chạy từ ngoài container và vẫn gọi gunicorn của **bản cũ** trong `/home/duongnm/skin-analyzer-api/server`. Leader để mình tự xử lý, nên đã đặt `/home/duongnm/skin-analyzer-api/server/gunicorn.conf.py`; bản sao trong repo là `server/deploy/autostart_gunicorn.conf.py`.
+  - Cách hoạt động: gunicorn tự đọc file này trước khi chạy, file chuyển sang `bash /home/duongnm/clever-skincare/server/deploy/run_container.sh start`. Script tự cài lại `postgresql`, `libgl1` nếu thiếu, bật cơ sở dữ liệu từ `~/pgdata`, rồi bật bản mới trên cổng 5000.
+  - Nhật ký: `/home/duongnm/clever-skincare/server/autostart.log`.
+  - File nằm trong home nên dựng lại vẫn còn. Lần đầu sau khi dựng lại, app báo lỗi khoảng 2–3 phút trong lúc cài gói.
+  - Muốn chạy bản cũ (rollback): đặt `CLEVER_USE_OLD_BUILD=1` khi chạy gunicorn, hoặc đổi tên file.
+  - Sau mỗi lần dựng lại nên kiểm tra: `/auth/google` phải trả 401 (404 là đang chạy bản cũ).
 - **Sao lưu tự động**: chưa có, đang làm tay (Phần 5).
 - `/analyze` chưa giới hạn số lần gọi: trước khi quảng bá rộng nên thêm giới hạn tần suất.
 - Chưa có quên mật khẩu qua email (T-28, cần SMTP công ty).
