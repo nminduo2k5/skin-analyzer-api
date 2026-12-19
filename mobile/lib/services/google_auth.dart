@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../app_config.dart';
+import '../l10n/l10n.dart';
 
 /// Lỗi khi đăng nhập Google, kèm thông báo cho người dùng.
 class GoogleAuthException implements Exception {
@@ -50,8 +51,11 @@ class GoogleSignInSource implements GoogleIdTokenSource {
   @override
   Future<String?> signIn() async {
     if (!isAvailable) {
-      throw const GoogleAuthException(
-        'Đăng nhập bằng Google chưa được bật trên bản này.',
+      throw GoogleAuthException(
+        AppLang.t(
+          'Đăng nhập bằng Google chưa được bật trên bản này.',
+          'Google sign-in isn\'t available in this version.',
+        ),
       );
     }
     try {
@@ -59,8 +63,11 @@ class GoogleSignInSource implements GoogleIdTokenSource {
       final account = await GoogleSignIn.instance.authenticate();
       final token = account.authentication.idToken;
       if (token == null || token.isEmpty) {
-        throw const GoogleAuthException(
-          'Google không trả về thông tin đăng nhập. Vui lòng thử lại.',
+        throw GoogleAuthException(
+          AppLang.t(
+            'Google không trả về thông tin đăng nhập. Vui lòng thử lại.',
+            'Google didn\'t return sign-in details. Please try again.',
+          ),
         );
       }
       return token;
@@ -72,19 +79,30 @@ class GoogleSignInSource implements GoogleIdTokenSource {
         case GoogleSignInExceptionCode.clientConfigurationError:
         case GoogleSignInExceptionCode.providerConfigurationError:
           debugPrint('Google Sign-In cấu hình sai: ${e.code} ${e.description}');
-          throw const GoogleAuthException(
-            'Đăng nhập Google chưa được cấu hình đúng. Vui lòng dùng email '
-            'hoặc liên hệ hỗ trợ.',
+          throw GoogleAuthException(
+            AppLang.t(
+              'Đăng nhập Google chưa được cấu hình đúng. Vui lòng dùng email '
+                  'hoặc liên hệ hỗ trợ.',
+              'Google sign-in isn\'t set up correctly. Please use email or '
+                  'contact support.',
+            ),
           );
         case GoogleSignInExceptionCode.uiUnavailable:
-          throw const GoogleAuthException(
-            'Máy này chưa có tài khoản Google hoặc chưa hỗ trợ đăng nhập '
-            'Google. Vui lòng dùng email.',
+          throw GoogleAuthException(
+            AppLang.t(
+              'Máy này chưa có tài khoản Google hoặc chưa hỗ trợ đăng nhập '
+                  'Google. Vui lòng dùng email.',
+              'This phone has no Google account or doesn\'t support Google '
+                  'sign-in. Please use email.',
+            ),
           );
         default:
           debugPrint('Google Sign-In lỗi: ${e.code} ${e.description}');
-          throw const GoogleAuthException(
-            'Không đăng nhập được bằng Google. Vui lòng thử lại.',
+          throw GoogleAuthException(
+            AppLang.t(
+              'Không đăng nhập được bằng Google. Vui lòng thử lại.',
+              'Couldn\'t sign in with Google. Please try again.',
+            ),
           );
       }
     }

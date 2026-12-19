@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
+import '../services/app_prefs.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'auth_screen.dart';
@@ -15,6 +17,61 @@ class AccountScreen extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
+  static String _languageLabel(L10n l10n, String? code) {
+    switch (code) {
+      case 'vi':
+        return l10n.languageVietnamese;
+      case 'en':
+        return l10n.languageEnglish;
+      default:
+        return l10n.languageSystem;
+    }
+  }
+
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final prefs = AppScope.of(context).prefs;
+    final current = prefs.localeCode ?? '';
+    // '' = theo ngôn ngữ máy; null = đóng hộp thoại, không đổi.
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final l10n = context.l10n;
+        return SimpleDialog(
+          title: Text(l10n.languageTitle),
+          children: [
+            for (final code in const ['', 'vi', 'en'])
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, code),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _languageLabel(l10n, code.isEmpty ? null : code),
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: code == current
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    if (code == current)
+                      const Icon(LucideIcons.check, color: AppColors.primary),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+    if (picked == null || picked == current) return;
+    await prefs.setLocaleCode(picked.isEmpty ? null : picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
@@ -26,9 +83,10 @@ class AccountScreen extends StatelessWidget {
         final history = scope.history;
         final age = prefs.age;
         final skinType = prefs.skinType;
+        final l10n = context.l10n;
 
         return TabPage(
-          title: 'Tài khoản',
+          title: l10n.accountTitle,
           children: [
             WhiteCard(
               padding: const EdgeInsets.all(14),
@@ -50,7 +108,9 @@ class AccountScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          prefs.name.isEmpty ? 'Hồ sơ của bạn' : prefs.name,
+                          prefs.name.isEmpty
+                              ? l10n.accountProfileFallback
+                              : prefs.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -61,9 +121,9 @@ class AccountScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         if (skinType == null && age == null)
-                          const Text(
-                            'Bấm để thêm tên, loại da và năm sinh',
-                            style: TextStyle(
+                          Text(
+                            l10n.accountProfileHint,
+                            style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 12,
                             ),
@@ -73,8 +133,12 @@ class AccountScreen extends StatelessWidget {
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              if (skinType != null) ChipMini(text: skinType),
-                              if (age != null) ChipMini(text: '$age tuổi'),
+                              if (skinType != null)
+                                ChipMini(
+                                  text: AppPrefs.skinTypeLabel(skinType),
+                                ),
+                              if (age != null)
+                                ChipMini(text: l10n.accountAge(age)),
                             ],
                           ),
                       ],
@@ -91,13 +155,19 @@ class AccountScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
-                  StatItem(value: '${history.total}', label: 'Phân tích'),
+                  StatItem(
+                    value: '${history.total}',
+                    label: l10n.accountStatAnalyses,
+                  ),
                   StatItem(
                     value: history.averageScore?.toString() ?? '–',
-                    label: 'Điểm TB',
+                    label: l10n.accountStatAverageScore,
                     valueColor: AppColors.primary,
                   ),
-                  StatItem(value: '${history.daysUsed}', label: 'Ngày dùng'),
+                  StatItem(
+                    value: '${history.daysUsed}',
+                    label: l10n.accountStatDaysUsed,
+                  ),
                 ],
               ),
             ),
@@ -108,15 +178,15 @@ class AccountScreen extends StatelessWidget {
                 children: [
                   AccountMenuItem(
                     icon: LucideIcons.user2,
-                    title: 'Thông tin cá nhân',
-                    subtitle: 'Tên, loại da, năm sinh',
+                    title: l10n.accountMenuProfile,
+                    subtitle: l10n.accountMenuProfileSubtitle,
                     onTap: () => _push(context, const ProfileEditScreen()),
                   ),
                   const Divider(indent: 68),
                   AccountMenuItem(
                     icon: LucideIcons.shield,
-                    title: 'Quyền riêng tư & dữ liệu',
-                    subtitle: 'Cách ảnh được xử lý, xoá dữ liệu',
+                    title: l10n.accountMenuPrivacy,
+                    subtitle: l10n.accountMenuPrivacySubtitle,
                     onTap: () => _push(
                       context,
                       const PrivacyInfoScreen(showDataControls: true),
@@ -125,16 +195,23 @@ class AccountScreen extends StatelessWidget {
                   const Divider(indent: 68),
                   AccountMenuItem(
                     icon: LucideIcons.camera,
-                    title: 'Hướng dẫn chụp ảnh',
-                    subtitle: 'Để kết quả phân tích chính xác hơn',
+                    title: l10n.accountMenuPhotoGuide,
+                    subtitle: l10n.accountMenuPhotoGuideSubtitle,
                     onTap: () => _push(context, const PhotoGuideScreen()),
                   ),
                   const Divider(indent: 68),
                   AccountMenuItem(
                     icon: LucideIcons.info,
-                    title: 'Về ứng dụng',
-                    subtitle: 'Cách tính điểm và giới hạn của kết quả',
+                    title: l10n.accountMenuAbout,
+                    subtitle: l10n.accountMenuAboutSubtitle,
                     onTap: () => _push(context, const AboutScreen()),
+                  ),
+                  const Divider(indent: 68),
+                  AccountMenuItem(
+                    icon: LucideIcons.languages,
+                    title: l10n.languageTitle,
+                    subtitle: _languageLabel(l10n, prefs.localeCode),
+                    onTap: () => _chooseLanguage(context),
                   ),
                 ],
               ),

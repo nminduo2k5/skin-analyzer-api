@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
 import '../data/product_catalog.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import '../models/skin_condition.dart';
 import '../services/image_store.dart';
@@ -42,6 +43,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final key = _showAnnotated ? history.annotatedPath : history.imagePath;
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(history.createdAt);
     final kind = _showAnnotated ? 'danh-dau' : 'goc';
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     String message;
@@ -51,12 +53,12 @@ class _ResultScreenState extends State<ResultScreen> {
         fileName: 'clever-skincare_${stamp}_$kind.jpg',
       );
       message = kIsWeb
-          ? 'Đã tải ảnh xuống.'
-          : 'Đã lưu ảnh vào album "${ImageStore.exportAlbum}".';
+          ? l10n.resultSavedWeb
+          : l10n.resultSavedAlbum(ImageStore.exportAlbum);
     } on ImageExportException catch (e) {
       message = e.message;
     } catch (_) {
-      message = 'Không lưu được ảnh. Vui lòng thử lại.';
+      message = l10n.resultSaveFailed;
     }
     if (!mounted) return;
     setState(() => _saving = false);
@@ -68,11 +70,12 @@ class _ResultScreenState extends State<ResultScreen> {
   Future<void> _delete() async {
     final scope = AppScope.of(context);
     final navigator = Navigator.of(context);
+    final l10n = context.l10n;
     final ok = await confirmDestructive(
       context,
-      title: 'Xoá kết quả này?',
-      message: 'Ảnh và kết quả của lần phân tích này sẽ bị xoá vĩnh viễn.',
-      confirmLabel: 'Xoá',
+      title: l10n.resultDeleteTitle,
+      message: l10n.resultDeleteMessage,
+      confirmLabel: l10n.resultDeleteConfirm,
     );
     if (!ok) return;
     await scope.history.remove(widget.history);
@@ -85,21 +88,25 @@ class _ResultScreenState extends State<ResultScreen> {
     final hasAnnotated = history.annotatedPath.isNotEmpty;
     final detections = [...history.detections]
       ..sort((a, b) => b.count.compareTo(a.count));
-    final when = DateFormat('dd/MM/yyyy • HH:mm').format(history.createdAt);
+    final when = DateFormat(
+      'dd/MM/yyyy • HH:mm',
+      AppLang.code,
+    ).format(history.createdAt);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kết quả phân tích'),
+        title: Text(l10n.resultTitle),
         actions: [
           if (history.hasImage)
             IconButton(
               onPressed: _saving ? null : _saveImage,
-              tooltip: 'Lưu ảnh về máy',
+              tooltip: l10n.resultSaveImageTooltip,
               icon: const Icon(LucideIcons.download),
             ),
           IconButton(
             onPressed: _delete,
-            tooltip: 'Xoá kết quả này',
+            tooltip: l10n.resultDeleteTooltip,
             icon: const Icon(LucideIcons.trash2),
           ),
         ],
@@ -134,12 +141,15 @@ class _ResultScreenState extends State<ResultScreen> {
                       const SizedBox(height: 10),
                       SegmentedButton<bool>(
                         showSelectedIcon: false,
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: true,
-                            label: Text('Đã đánh dấu'),
+                            label: Text(l10n.resultAnnotatedSegment),
                           ),
-                          ButtonSegment(value: false, label: Text('Ảnh gốc')),
+                          ButtonSegment(
+                            value: false,
+                            label: Text(l10n.resultOriginalSegment),
+                          ),
                         ],
                         selected: {_showAnnotated},
                         onSelectionChanged: (s) =>
@@ -163,8 +173,8 @@ class _ResultScreenState extends State<ResultScreen> {
                               : const Icon(LucideIcons.download, size: 18),
                           label: Text(
                             _showAnnotated
-                                ? 'Lưu ảnh đã đánh dấu'
-                                : 'Lưu ảnh gốc',
+                                ? l10n.resultSaveAnnotated
+                                : l10n.resultSaveOriginal,
                           ),
                         ),
                       ),
@@ -184,8 +194,8 @@ class _ResultScreenState extends State<ResultScreen> {
                         children: [
                           Text(
                             history.totalIssues == 0
-                                ? 'Không phát hiện vùng nào'
-                                : '${history.totalIssues} vùng được phát hiện',
+                                ? l10n.resultNoAreas
+                                : l10n.resultAreasDetected(history.totalIssues),
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
@@ -196,7 +206,10 @@ class _ResultScreenState extends State<ResultScreen> {
                           Text(
                             detections.isEmpty
                                 ? when
-                                : '${detections.length} loại vấn đề • $when',
+                                : l10n.resultIssueTypes(
+                                    detections.length,
+                                    when,
+                                  ),
                             style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 13,
@@ -210,30 +223,32 @@ class _ResultScreenState extends State<ResultScreen> {
               ),
               const SizedBox(height: 16),
               if (detections.isEmpty)
-                const WhiteCard(
+                WhiteCard(
                   child: Row(
                     children: [
-                      IconBadge(
+                      const IconBadge(
                         icon: LucideIcons.checkCircle2,
                         color: AppColors.success,
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'AI không tìm thấy vấn đề nào trong ảnh này. Nếu ảnh '
-                          'bị tối hoặc mờ, hãy thử chụp lại ở nơi đủ sáng.',
-                          style: TextStyle(color: AppColors.muted, height: 1.4),
+                          l10n.resultNoIssuesBody,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 )
               else ...[
-                const SectionTitle('Chi tiết phát hiện'),
+                SectionTitle(l10n.resultDetailsTitle),
                 const SizedBox(height: 4),
-                const Text(
-                  'Bấm vào từng mục để xem thói quen nên có, cách chăm sóc và sản phẩm gợi ý.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                Text(
+                  l10n.resultDetailsHint,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
                 for (final d in detections)
@@ -253,7 +268,7 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                 ),
                 icon: const Icon(LucideIcons.camera, size: 18),
-                label: const Text('Phân tích ảnh khác'),
+                label: Text(l10n.resultAnalyzeAnother),
               ),
             ],
           ),
@@ -282,8 +297,8 @@ class _MissingImage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             fromOtherDevice
-                ? 'Ảnh chỉ lưu trên máy đã chụp, không được sao lưu lên tài khoản'
-                : 'Ảnh không còn trên thiết bị',
+                ? context.l10n.resultImageOtherDevice
+                : context.l10n.resultImageMissing,
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted),
           ),
@@ -300,6 +315,7 @@ class _DetectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final condition = SkinCondition.byId(detection.classId);
     final color = SkinCondition.colorFor(detection.classId);
     final name = SkinCondition.nameFor(
@@ -325,7 +341,7 @@ class _DetectionCard extends StatelessWidget {
           ),
         ),
         Text(
-          '${detection.count} vùng',
+          l10n.resultAreaCount(detection.count),
           style: const TextStyle(color: AppColors.muted),
         ),
       ],
@@ -354,14 +370,14 @@ class _DetectionCard extends StatelessWidget {
             const SizedBox(height: 14),
             _AdviceGroup(
               icon: LucideIcons.sun,
-              title: 'Thói quen nên có',
+              title: l10n.resultHabitsTitle,
               items: condition.lifestyle,
               color: AppColors.primary,
             ),
             const SizedBox(height: 12),
             _AdviceGroup(
               icon: LucideIcons.droplets,
-              title: 'Chăm sóc da mỗi ngày',
+              title: l10n.resultDailyCareTitle,
               items: condition.care,
               color: AppColors.primary,
             ),
@@ -385,9 +401,9 @@ class _DetectionCard extends StatelessWidget {
                     child: Text.rich(
                       TextSpan(
                         children: [
-                          const TextSpan(
-                            text: 'Khi nào nên đi khám: ',
-                            style: TextStyle(fontWeight: FontWeight.w600),
+                          TextSpan(
+                            text: l10n.resultSeeDoctorLabel,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           TextSpan(text: condition.seeDoctor),
                         ],
@@ -403,15 +419,15 @@ class _DetectionCard extends StatelessWidget {
             ),
             if (products.isNotEmpty) ...[
               const SizedBox(height: 14),
-              const Text(
-                'Sản phẩm từ đối tác',
-                style: TextStyle(
+              Text(
+                l10n.resultProductsTitle,
+                style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: AppColors.text,
                 ),
               ),
               const SizedBox(height: 4),
-              const PartnerNote(),
+              const ProductNote(),
               const SizedBox(height: 8),
               for (final product in products)
                 Padding(
@@ -497,7 +513,7 @@ class ScoreRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final grade = ScoreGrade.of(score);
     return Semantics(
-      label: 'Điểm da $score trên 100, xếp loại ${grade.label}',
+      label: context.l10n.resultScoreSemantics(score, grade.label),
       excludeSemantics: true,
       child: SizedBox(
         width: size,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../l10n/l10n.dart';
 import '../screens/account_screen.dart';
 import '../screens/analyze_screen.dart';
 import '../screens/history_screen.dart';
@@ -70,6 +71,7 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final l10n = context.l10n;
     Widget item(int tab, IconData icon, String label) => Expanded(
       child: _NavItem(
         icon: icon,
@@ -95,16 +97,24 @@ class _BottomBar extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: bottom),
                 child: Row(
                   children: [
-                    item(AppTab.home, LucideIcons.home, 'Trang chủ'),
-                    item(AppTab.history, LucideIcons.barChart3, 'Lịch sử'),
+                    item(AppTab.home, LucideIcons.home, l10n.shellHome),
+                    item(
+                      AppTab.history,
+                      LucideIcons.barChart3,
+                      l10n.shellHistory,
+                    ),
                     Expanded(
                       child: _ScanLabel(
                         selected: current == AppTab.analyze,
                         onTap: () => onSelect(AppTab.analyze),
                       ),
                     ),
-                    item(AppTab.products, LucideIcons.shoppingBag, 'Sản phẩm'),
-                    item(AppTab.account, LucideIcons.user, 'Tài khoản'),
+                    item(
+                      AppTab.products,
+                      LucideIcons.shoppingBag,
+                      l10n.shellProducts,
+                    ),
+                    item(AppTab.account, LucideIcons.user, l10n.shellAccount),
                   ],
                 ),
               ),
@@ -191,7 +201,7 @@ class _ScanLabel extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             _Label(
-              'Soi da',
+              context.l10n.shellScan,
               color: selected ? AppColors.primary : AppColors.text,
               selected: true,
             ),
@@ -219,7 +229,7 @@ class _ScanButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Soi da',
+      label: context.l10n.shellScan,
       excludeSemantics: true,
       child: Container(
         // Viền màu nền tách nút khỏi thanh điều hướng.

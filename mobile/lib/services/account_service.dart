@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_config.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import 'app_prefs.dart';
 import 'google_auth.dart';
@@ -248,9 +249,12 @@ class AccountService extends ChangeNotifier {
     final token = body['token'];
     final user = AccountUser.tryParse(body['user']);
     if (token is! String || user == null) {
-      throw const AccountException(
+      throw AccountException(
         'invalid_response',
-        'Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại.',
+        AppLang.t(
+          'Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại.',
+          'The server sent invalid data. Please try again.',
+        ),
       );
     }
     _token = token;
@@ -403,9 +407,12 @@ class AccountService extends ChangeNotifier {
     bool authed = true,
   }) async {
     if (_baseUrl.isEmpty) {
-      throw const AccountException(
+      throw AccountException(
         'not_configured',
-        'Dịch vụ tài khoản chưa được cấu hình. Vui lòng liên hệ bộ phận hỗ trợ.',
+        AppLang.t(
+          'Dịch vụ tài khoản chưa được cấu hình. Vui lòng liên hệ bộ phận hỗ trợ.',
+          'Account service is not set up. Please contact support.',
+        ),
       );
     }
     final request = http.Request(method, Uri.parse('$_baseUrl$path'))
@@ -421,14 +428,20 @@ class AccountService extends ChangeNotifier {
         await _client.send(request).timeout(_timeout),
       );
     } on TimeoutException {
-      throw const AccountException(
+      throw AccountException(
         'timeout',
-        'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+        AppLang.t(
+          'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+          'The server took too long to respond. Please try again.',
+        ),
       );
     } catch (_) {
-      throw const AccountException(
+      throw AccountException(
         'network',
-        'Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng rồi thử lại.',
+        AppLang.t(
+          'Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng rồi thử lại.',
+          'Can\'t reach the server. Check your connection and try again.',
+        ),
       );
     }
 
@@ -445,15 +458,61 @@ class AccountService extends ChangeNotifier {
     final code = map['code'] is String ? map['code'] as String : 'server';
     if (authed && response.statusCode == 401) {
       await _clearSession();
-      throw const AccountException(
+      throw AccountException(
         'unauthorized',
-        'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+        AppLang.t(
+          'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+          'Your session has expired. Please sign in again.',
+        ),
       );
     }
-    final message = map['error'] is String
-        ? map['error'] as String
-        : 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.';
+    // Máy chủ trả câu báo lỗi tiếng Việt kèm mã: khi app hiện tiếng Anh thì
+    // dịch theo mã.
+    final english = AppLang.isEn
+        ? _englishServerError(code, response.statusCode)
+        : null;
+    final message =
+        english ??
+        (map['error'] is String
+            ? map['error'] as String
+            : AppLang.t(
+                'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+                'The server is having problems. Please try again later.',
+              ));
     throw AccountException(code, message);
+  }
+
+  static String _englishServerError(String code, int status) {
+    switch (code) {
+      case 'invalid_email':
+        return 'Invalid email address.';
+      case 'weak_password':
+        return 'Password must be 8 to 128 characters.';
+      case 'email_taken':
+        return 'This email is already registered. Please sign in.';
+      case 'rate_limited':
+        return 'Too many failed attempts. Please try again in 15 minutes.';
+      case 'invalid_credentials':
+        return status == 403
+            ? 'Incorrect password.'
+            : 'Incorrect email or password.';
+      case 'unauthorized':
+        return 'Your session has expired. Please sign in again.';
+      case 'google_disabled':
+        return 'Google sign-in is not enabled yet.';
+      case 'invalid_google_token':
+        return 'Couldn\'t verify your Google account. Please try again.';
+      case 'google_unavailable':
+        return 'Couldn\'t reach Google. Please try again later.';
+      case 'confirm_required':
+        return 'Please confirm account deletion.';
+      case 'too_many_items':
+        return 'Too many items in one sync.';
+      case 'bad_request':
+        return 'The submitted data is invalid.';
+      default:
+        return 'The server is having problems. Please try again later.';
+    }
   }
 
   @override

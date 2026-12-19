@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skin_app/models/analysis_history.dart';
+import 'package:skin_app/l10n/l10n.dart';
 import 'package:skin_app/services/account_service.dart';
 import 'package:skin_app/services/app_prefs.dart';
 import 'package:skin_app/services/google_auth.dart';
@@ -177,6 +178,22 @@ void main() {
       ),
     );
     expect(account.isSignedIn, isFalse);
+  });
+
+  test('app tiếng Anh: dịch lỗi máy chủ theo mã', () async {
+    final (account, _, _, _) = await setup();
+    AppLang.code = 'en';
+    addTearDown(() => AppLang.code = 'vi');
+    await expectLater(
+      account.login(email: 'an@example.com', password: 'sai'),
+      throwsA(
+        isA<AccountException>().having(
+          (e) => e.message,
+          'message',
+          'Incorrect email or password.',
+        ),
+      ),
+    );
   });
 
   test('đăng nhập: gửi hồ sơ trên máy lên và sao lưu lịch sử', () async {

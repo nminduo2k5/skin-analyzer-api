@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import '../models/skin_condition.dart';
 import '../theme/app_theme.dart';
@@ -22,12 +23,13 @@ class HistoryScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
+        final l10n = context.l10n;
         final items = repo.items;
         final latest = repo.latest;
         final previous = repo.previous;
 
         return TabPage(
-          title: 'Lịch sử',
+          title: l10n.historyTitle,
           children: [
             if (!repo.isLoaded)
               const WhiteCard(
@@ -38,9 +40,9 @@ class HistoryScreen extends StatelessWidget {
               WhiteCard(
                 child: Column(
                   children: [
-                    const Text(
-                      'Không tải được lịch sử phân tích.',
-                      style: TextStyle(
+                    Text(
+                      l10n.historyLoadError,
+                      style: const TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w600,
                       ),
@@ -48,7 +50,7 @@ class HistoryScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: repo.load,
-                      child: const Text('Thử lại'),
+                      child: Text(l10n.historyRetry),
                     ),
                   ],
                 ),
@@ -78,30 +80,30 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return WhiteCard(
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
           const IconBadge(icon: LucideIcons.barChart3, size: 56),
           const SizedBox(height: 14),
-          const Text(
-            'Chưa có lịch sử phân tích',
-            style: TextStyle(
+          Text(
+            l10n.historyEmptyTitle,
+            style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: AppColors.text,
               fontSize: 16,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Sau mỗi lần phân tích, kết quả sẽ được lưu ở đây để bạn theo dõi '
-            'làn da thay đổi theo thời gian.',
+          Text(
+            l10n.historyEmptyBody,
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, height: 1.45),
+            style: const TextStyle(color: AppColors.muted, height: 1.45),
           ),
           const SizedBox(height: 16),
           PrimaryButton(
-            text: 'Phân tích lần đầu',
+            text: l10n.historyEmptyAction,
             onTap: () => CameraAnalysisScreen.open(context),
           ),
         ],
@@ -123,7 +125,8 @@ class _TrendCard extends StatelessWidget {
     // items: mới nhất trước → đảo lại để vẽ từ cũ đến mới.
     final recent = items.take(_maxPoints).toList().reversed.toList();
     final scores = recent.map((h) => h.score).toList();
-    final fmt = DateFormat('dd/MM');
+    final fmt = DateFormat('dd/MM', AppLang.code);
+    final l10n = context.l10n;
 
     return WhiteCard(
       child: Column(
@@ -131,27 +134,29 @@ class _TrendCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Xu hướng điểm da',
-                  style: TextStyle(
+                  l10n.historyTrendTitle,
+                  style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
               ),
               Text(
-                '${scores.length} lần gần nhất',
+                l10n.historyTrendRecent(scores.length),
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ],
           ),
           const SizedBox(height: 14),
           Semantics(
-            label:
-                'Biểu đồ điểm da: từ ${scores.first} điểm ngày '
-                '${fmt.format(recent.first.createdAt)} đến ${scores.last} điểm '
-                'ngày ${fmt.format(recent.last.createdAt)}',
+            label: l10n.historyTrendSemantics(
+              scores.first,
+              fmt.format(recent.first.createdAt),
+              scores.last,
+              fmt.format(recent.last.createdAt),
+            ),
             child: SizedBox(
               height: 110,
               width: double.infinity,
@@ -268,22 +273,23 @@ class _ComparisonCard extends StatelessWidget {
           math.max(m, math.max(now[id]?.count ?? 0, before[id]?.count ?? 0)),
     );
 
+    final l10n = context.l10n;
     return WhiteCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'So sánh với lần trước',
-            style: TextStyle(
+          Text(
+            l10n.historyCompareTitle,
+            style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: AppColors.text,
             ),
           ),
           const SizedBox(height: 14),
           if (ids.isEmpty)
-            const Text(
-              'Cả hai lần đều không phát hiện vấn đề nào.',
-              style: TextStyle(color: AppColors.muted),
+            Text(
+              l10n.historyCompareNone,
+              style: const TextStyle(color: AppColors.muted),
             )
           else
             for (final id in ids)
@@ -326,16 +332,19 @@ class CompareBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final diffText = diff == 0 ? 'không đổi' : (diff > 0 ? '+$diff' : '$diff');
+    final l10n = context.l10n;
+    final diffText = diff == 0
+        ? l10n.historyDiffUnchanged
+        : (diff > 0 ? '+$diff' : '$diff');
+    final change = diff == 0
+        ? l10n.historyDiffUnchanged
+        : (diff > 0 ? l10n.historyDiffUp(diff) : l10n.historyDiffDown(-diff));
     final diffColor = diff == 0
         ? AppColors.muted
         : (diff < 0 ? AppColors.success : AppColors.danger);
 
     return Semantics(
-      label:
-          '$label: $count vùng, '
-          '${diff == 0 ? 'không đổi' : (diff > 0 ? 'tăng $diff' : 'giảm ${-diff}')} '
-          'so với lần trước',
+      label: l10n.historyCompareSemantics(label, count, change),
       excludeSemantics: true,
       child: Column(
         children: [
@@ -351,7 +360,7 @@ class CompareBar extends StatelessWidget {
                 ),
               ),
               Text(
-                '$count vùng',
+                l10n.historyAreaCount(count),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(width: 10),
@@ -393,17 +402,17 @@ class _HistoryList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Lịch sử phân tích',
-                    style: TextStyle(
+                    context.l10n.historyListTitle,
+                    style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.text,
                     ),
                   ),
                 ),
                 Text(
-                  '${items.length} lần',
+                  context.l10n.historyListCount(items.length),
                   style: const TextStyle(color: AppColors.muted),
                 ),
               ],
@@ -427,8 +436,11 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateFormat('dd/MM/yyyy').format(history.createdAt);
-    final time = DateFormat('HH:mm').format(history.createdAt);
+    final date = DateFormat(
+      'dd/MM/yyyy',
+      AppLang.code,
+    ).format(history.createdAt);
+    final time = DateFormat('HH:mm', AppLang.code).format(history.createdAt);
     final grade = ScoreGrade.of(history.score);
 
     return InkWell(
@@ -469,7 +481,11 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${history.totalIssues} vùng • $time • ${grade.label}',
+                    context.l10n.historyRowSummary(
+                      history.totalIssues,
+                      time,
+                      grade.label,
+                    ),
                     style: const TextStyle(
                       color: AppColors.muted,
                       fontSize: 12,

@@ -4,13 +4,15 @@ publish_to: 'none'
 
 # build-name+build-number. Tăng build-number (sau dấu +) cho mỗi lần phát hành
 # lên cửa hàng.
-version: 1.0.2+3
+version: 1.0.4+5
 
 environment:
   sdk: ^3.10.4
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
 
   lucide_icons: ^0.257.0
@@ -19,7 +21,7 @@ dependencies:
   path: ^1.9.0
   http: ^1.2.2
   sqflite: ^2.4.1
-  intl: ^0.19.0
+  intl: any
   shared_preferences: ^2.5.3
   gal: ^2.3.3
   web: ^1.1.1
@@ -32,9 +34,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
 
   assets:
     - assets/icon/logo.png
+    - assets/products/
 
   # Font đóng gói sẵn (giấy phép OFL, xem assets/fonts/OFL-*.txt), đủ dấu tiếng Việt.
   fonts:

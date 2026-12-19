@@ -22,7 +22,8 @@ Future<(AppPrefs, HistoryRepository)> pumpApp(
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
-  SharedPreferences.setMockInitialValues(stored);
+  // Môi trường test mặc định là tiếng Anh: ghim tiếng Việt, trừ khi test tự chọn.
+  SharedPreferences.setMockInitialValues({'app_locale': 'vi', ...stored});
   final prefs = await AppPrefs.load();
   final repo = HistoryRepository(MemoryHistoryStore());
   for (final h in history) {
@@ -151,24 +152,36 @@ void main() {
     await tester.ensureVisible(find.text('Mụn trứng cá'));
     await tester.tap(find.text('Mụn trứng cá'));
     await tester.pumpAndSettle();
-    // Lời khuyên: thói quen sống → chăm sóc → khi nào đi khám → sản phẩm đối tác.
+    // Lời khuyên: thói quen sống → chăm sóc → khi nào đi khám → sản phẩm tham khảo.
     expect(find.text('Thói quen nên có'), findsOneWidget);
     expect(find.text('Chăm sóc da mỗi ngày'), findsOneWidget);
     expect(find.textContaining('không nặn mụn'), findsOneWidget);
     expect(find.textContaining('Khi nào nên đi khám'), findsOneWidget);
-    await tester.ensureVisible(find.text('Sản phẩm từ đối tác'));
-    expect(find.text('Sản phẩm từ đối tác'), findsOneWidget);
-    expect(find.text('Tinh chất BHA 2% làm sạch lỗ chân lông'), findsOneWidget);
-    expect(find.text('Đối tác'), findsWidgets);
+    await tester.ensureVisible(find.text('Sản phẩm tham khảo'));
+    expect(find.text('Sản phẩm tham khảo'), findsOneWidget);
+    // 2 sản phẩm ưu tiên cho mụn trứng cá, có tên hãng, không còn nhãn "Đối tác".
+    expect(find.text('Effaclar Duo+M'), findsOneWidget);
+    expect(find.text('Blemish Control Cleanser'), findsOneWidget);
+    expect(find.text('Đối tác'), findsNothing);
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     // Sản phẩm: mục khớp với mụn trứng cá được đưa lên nhóm phù hợp.
     await tester.tap(find.text('Sản phẩm'));
     await tester.pumpAndSettle();
     expect(find.text('Phù hợp với kết quả của bạn'), findsOneWidget);
-    expect(find.text('Mụn trứng cá'), findsOneWidget);
+    expect(find.text('Mụn trứng cá'), findsWidgets);
+
+    // Lọc theo vấn đề da: chỉ còn sản phẩm cho lão hóa.
+    final agingChip = find.widgetWithText(ChoiceChip, 'Lão hóa');
+    await tester.ensureVisible(agingChip);
+    await tester.pumpAndSettle();
+    await tester.tap(agingChip);
+    await tester.pumpAndSettle();
+    expect(find.text('Cho lão hóa'), findsOneWidget);
+    expect(find.text('Retinol 1% in Squalane'), findsOneWidget);
+    expect(find.text('Effaclar Duo+M'), findsNothing);
   });
 
   testWidgets('xoá một kết quả cập nhật ngay mọi màn hình', (tester) async {
@@ -306,5 +319,29 @@ void main() {
     expect(find.byTooltip('Lưu ảnh về máy'), findsNothing);
     expect(find.text('Lưu ảnh gốc'), findsNothing);
     expect(find.textContaining('Ảnh chỉ lưu trên máy đã chụp'), findsOneWidget);
+  });
+
+  testWidgets('máy để tiếng Anh thì app hiện tiếng Anh', (tester) async {
+    await pumpApp(tester, stored: {...consented, 'app_locale': 'en'});
+    expect(find.text('Home'), findsWidgets);
+    expect(find.text('History'), findsWidgets);
+    expect(find.text('Products'), findsWidgets);
+    expect(find.text('Account'), findsWidgets);
+    expect(find.text('Trang chủ'), findsNothing);
+  });
+
+  testWidgets('đổi ngôn ngữ ngay trong tab Tài khoản', (tester) async {
+    final (prefs, _) = await pumpApp(tester, stored: consented);
+    await tester.tap(find.text('Tài khoản'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ngôn ngữ'));
+    await tester.tap(find.text('Ngôn ngữ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(prefs.localeCode, 'en');
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Products'), findsWidgets);
+    expect(find.text('Tài khoản'), findsNothing);
   });
 }

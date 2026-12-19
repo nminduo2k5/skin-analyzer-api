@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import '../models/skin_condition.dart';
 import '../theme/app_theme.dart';
@@ -19,13 +20,15 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onOpenTab});
 
   static String _today() {
-    final text = DateFormat("EEEE, d 'tháng' M", 'vi').format(DateTime.now());
+    final pattern = AppLang.isEn ? 'EEEE, MMMM d' : "EEEE, d 'tháng' M";
+    final text = DateFormat(pattern, AppLang.code).format(DateTime.now());
     return text[0].toUpperCase() + text.substring(1);
   }
 
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
+    final l10n = context.l10n;
 
     return ListenableBuilder(
       listenable: Listenable.merge([scope.history, scope.prefs]),
@@ -53,7 +56,9 @@ class HomeScreen extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        name.isEmpty ? 'Chào bạn' : 'Chào $name',
+                        name.isEmpty
+                            ? l10n.homeGreeting
+                            : l10n.homeGreetingName(name),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -66,9 +71,9 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Hôm nay làn da của bạn thế nào?',
-                      style: TextStyle(color: AppColors.muted),
+                    Text(
+                      l10n.homeSubtitle,
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -83,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                       improvement: history.improvement,
                     ),
                     const SizedBox(height: 24),
-                    const SectionTitle('Lối tắt'),
+                    SectionTitle(l10n.homeShortcuts),
                     const SizedBox(height: 10),
                     WhiteCard(
                       padding: EdgeInsets.zero,
@@ -91,13 +96,13 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           ShortcutRow(
                             icon: LucideIcons.history,
-                            title: 'Lịch sử',
+                            title: l10n.homeShortcutHistory,
                             onTap: () => onOpenTab(AppTab.history),
                           ),
                           const Divider(indent: 52),
                           ShortcutRow(
                             icon: LucideIcons.camera,
-                            title: 'Cách chụp ảnh',
+                            title: l10n.homeShortcutPhotoGuide,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -108,13 +113,13 @@ class HomeScreen extends StatelessWidget {
                           const Divider(indent: 52),
                           ShortcutRow(
                             icon: LucideIcons.shoppingBag,
-                            title: 'Sản phẩm',
+                            title: l10n.homeShortcutProducts,
                             onTap: () => onOpenTab(AppTab.products),
                           ),
                           const Divider(indent: 52),
                           ShortcutRow(
                             icon: LucideIcons.info,
-                            title: 'Về ứng dụng',
+                            title: l10n.homeShortcutAbout,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -128,11 +133,11 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Expanded(child: SectionTitle('Gần đây')),
+                        Expanded(child: SectionTitle(l10n.homeRecent)),
                         if (latest != null)
                           TextButton(
                             onPressed: () => onOpenTab(AppTab.history),
-                            child: const Text('Xem tất cả'),
+                            child: Text(l10n.homeSeeAll),
                           ),
                       ],
                     ),
@@ -140,13 +145,15 @@ class HomeScreen extends StatelessWidget {
                     if (latest != null)
                       RecentCard(history: latest)
                     else
-                      const WhiteCard(
-                        padding: EdgeInsets.all(24),
+                      WhiteCard(
+                        padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Chưa có lần phân tích nào.\n'
-                          'Bấm "Soi da ngay" để bắt đầu.',
+                          l10n.homeEmptyRecent,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.muted, height: 1.5),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            height: 1.5,
+                          ),
                         ),
                       ),
                   ],
@@ -171,16 +178,16 @@ class _SkinTodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = latest;
     final diff = improvement;
+    final l10n = context.l10n;
     return WhiteCard(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (h == null)
-            const Text(
-              'Chụp một tấm ảnh khuôn mặt để biết làn da của bạn đang cần '
-              'chăm sóc ở đâu.',
-              style: TextStyle(color: AppColors.muted, height: 1.5),
+            Text(
+              l10n.homeIntro,
+              style: const TextStyle(color: AppColors.muted, height: 1.5),
             )
           else
             Row(
@@ -193,8 +200,8 @@ class _SkinTodayCard extends StatelessWidget {
                     children: [
                       Text(
                         h.totalIssues == 0
-                            ? 'Không thấy vấn đề nào'
-                            : '${h.totalIssues} vùng cần chăm sóc',
+                            ? l10n.homeNoIssues
+                            : l10n.homeAreasToCare(h.totalIssues),
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
@@ -202,7 +209,7 @@ class _SkinTodayCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Lần soi gần nhất ${relativeDay(h.createdAt)}',
+                        l10n.homeLastScan(relativeDay(l10n, h.createdAt)),
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 13,
@@ -212,8 +219,8 @@ class _SkinTodayCard extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           diff > 0
-                              ? 'Tăng $diff điểm so với lần trước'
-                              : 'Giảm ${-diff} điểm so với lần trước',
+                              ? l10n.homeScoreUp(diff)
+                              : l10n.homeScoreDown(-diff),
                           style: TextStyle(
                             fontSize: 13,
                             color: diff > 0
@@ -229,7 +236,7 @@ class _SkinTodayCard extends StatelessWidget {
             ),
           const SizedBox(height: 16),
           PrimaryButton(
-            text: 'Soi da ngay',
+            text: l10n.homeScanNow,
             icon: LucideIcons.camera,
             onTap: () => CameraAnalysisScreen.open(context),
           ),
@@ -240,17 +247,21 @@ class _SkinTodayCard extends StatelessWidget {
 }
 
 /// "hôm nay, 12:57", "hôm qua, 08:20" hoặc "13/12, 08:20".
-String relativeDay(DateTime at) {
+String relativeDay(L10n l10n, DateTime at) {
   final now = DateTime.now();
   final days = DateTime(
     now.year,
     now.month,
     now.day,
   ).difference(DateTime(at.year, at.month, at.day)).inDays;
-  final time = DateFormat('HH:mm').format(at);
-  if (days == 0) return 'hôm nay, $time';
-  if (days == 1) return 'hôm qua, $time';
-  return '${DateFormat('dd/MM').format(at)}, $time';
+  final time = DateFormat('HH:mm', AppLang.code).format(at);
+  if (days == 0) return l10n.homeTodayAt(time);
+  if (days == 1) return l10n.homeYesterdayAt(time);
+  final date = DateFormat(
+    AppLang.isEn ? 'MMM d' : 'dd/MM',
+    AppLang.code,
+  ).format(at);
+  return '$date, $time';
 }
 
 class ShortcutRow extends StatelessWidget {
@@ -301,7 +312,8 @@ class RecentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grade = ScoreGrade.of(history.score);
-    final when = relativeDay(history.createdAt);
+    final l10n = context.l10n;
+    final when = relativeDay(l10n, history.createdAt);
 
     return WhiteCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -313,13 +325,13 @@ class RecentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Phân tích da',
+                  l10n.homeRecentTitle,
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${when[0].toUpperCase()}${when.substring(1)} • '
-                  '${history.totalIssues} vùng',
+                  '${l10n.homeAreaCount(history.totalIssues)}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],

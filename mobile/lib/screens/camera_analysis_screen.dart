@@ -6,6 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_config.dart';
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import '../services/image_store.dart';
 import '../services/skin_api_client.dart';
@@ -70,18 +71,18 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
     } on PlatformException catch (e) {
       if (!mounted) return;
       final denied = e.code.contains('denied');
+      final l10n = context.l10n;
+      final sourceName = source == ImageSource.camera
+          ? l10n.cameraSourceCamera
+          : l10n.cameraSourceGallery;
       setState(() {
         _error = denied
-            ? 'Ứng dụng chưa được cấp quyền dùng '
-                  '${source == ImageSource.camera ? 'máy ảnh' : 'thư viện ảnh'}. '
-                  'Hãy bật quyền trong phần Cài đặt của điện thoại.'
-            : 'Không mở được '
-                  '${source == ImageSource.camera ? 'máy ảnh' : 'thư viện ảnh'}. '
-                  'Vui lòng thử lại.';
+            ? l10n.cameraPermissionDenied(sourceName)
+            : l10n.cameraOpenFailed(sourceName);
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Không đọc được ảnh. Vui lòng chọn ảnh khác.');
+      setState(() => _error = context.l10n.cameraReadFailed);
     } finally {
       _isPicking = false;
     }
@@ -137,7 +138,7 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
       if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
-        _error = 'Không lưu được kết quả phân tích. Vui lòng thử lại.';
+        _error = context.l10n.cameraSaveFailed;
       });
     }
   }
@@ -145,9 +146,10 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     final bytes = _imageBytes;
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Phân tích da AI')),
+      appBar: AppBar(title: Text(l10n.cameraTitle)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -167,7 +169,7 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
                               width: double.infinity,
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
-                              semanticLabel: 'Ảnh đã chọn để phân tích',
+                              semanticLabel: l10n.cameraSelectedImageLabel,
                             ),
                             if (_isAnalyzing)
                               const Positioned.fill(child: _AnalyzingOverlay()),
@@ -187,8 +189,10 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
                   icon: const Icon(LucideIcons.sparkles, size: 18),
                   label: Text(
                     _isAnalyzing
-                        ? 'Đang phân tích...'
-                        : (_error != null ? 'Thử lại' : 'Phân tích ngay'),
+                        ? l10n.cameraAnalyzing
+                        : (_error != null
+                              ? l10n.cameraRetry
+                              : l10n.cameraAnalyzeNow),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -199,7 +203,9 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
                     child: _sourceButton(
                       source: ImageSource.camera,
                       icon: LucideIcons.camera,
-                      label: bytes == null ? 'Chụp ảnh' : 'Chụp lại',
+                      label: bytes == null
+                          ? l10n.cameraTakePhoto
+                          : l10n.cameraRetake,
                       filled: bytes == null,
                     ),
                   ),
@@ -208,7 +214,7 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
                     child: _sourceButton(
                       source: ImageSource.gallery,
                       icon: LucideIcons.image,
-                      label: 'Thư viện',
+                      label: l10n.cameraGallery,
                       filled: false,
                     ),
                   ),
@@ -253,14 +259,14 @@ class _EmptyPreview extends StatelessWidget {
     return Container(
       height: 300,
       color: AppColors.background,
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(LucideIcons.camera, size: 56, color: AppColors.faint),
-          SizedBox(height: 16),
+          const Icon(LucideIcons.camera, size: 56, color: AppColors.faint),
+          const SizedBox(height: 16),
           Text(
-            'Chụp hoặc chọn ảnh để phân tích',
-            style: TextStyle(color: AppColors.muted),
+            context.l10n.cameraEmptyPreview,
+            style: const TextStyle(color: AppColors.muted),
           ),
         ],
       ),
@@ -278,25 +284,25 @@ class _AnalyzingOverlay extends StatelessWidget {
       child: Container(
         color: const Color(0xB30B1220),
         padding: const EdgeInsets.all(16),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(color: Colors.white),
-            SizedBox(height: 16),
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 16),
             Text(
-              'AI đang phân tích ảnh của bạn',
+              context.l10n.cameraOverlayTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
               ),
             ),
-            SizedBox(height: 6),
+            const SizedBox(height: 6),
             Text(
-              'Thường mất vài giây, đôi khi đến một phút.',
+              context.l10n.cameraOverlayBody,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white),
+              style: const TextStyle(color: Colors.white),
             ),
           ],
         ),

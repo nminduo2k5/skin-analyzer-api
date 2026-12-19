@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../services/account_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -40,6 +41,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    final l10n = context.l10n;
     final account = AppScope.of(context).account;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -64,9 +66,7 @@ class _AuthScreenState extends State<AuthScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            _register
-                ? 'Đã tạo tài khoản. Lịch sử của bạn sẽ được sao lưu.'
-                : 'Đã đăng nhập. Lịch sử của bạn sẽ được đồng bộ.',
+            _register ? l10n.authRegisteredSnack : l10n.authSignedInSnack,
           ),
         ),
       );
@@ -78,6 +78,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _google() async {
+    final l10n = context.l10n;
     final account = AppScope.of(context).account;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -89,11 +90,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!await account.signInWithGoogle()) return;
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Đã đăng nhập bằng Google. Lịch sử của bạn sẽ được đồng bộ.',
-          ),
-        ),
+        SnackBar(content: Text(l10n.authGoogleSignedInSnack)),
       );
     } on AccountException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -105,17 +102,19 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final canUseGoogle = AppScope.of(context).account.canUseGoogle;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(_register ? 'Tạo tài khoản' : 'Đăng nhập')),
+      appBar: AppBar(
+        title: Text(_register ? l10n.authCreateAccount : l10n.authSignIn),
+      ),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Tài khoản giúp sao lưu kết quả phân tích và xem lại trên máy '
-              'khác. Ảnh khuôn mặt không được tải lên, chỉ lưu trên máy này.',
-              style: TextStyle(color: AppColors.muted, height: 1.45),
+            Text(
+              l10n.authIntro,
+              style: const TextStyle(color: AppColors.muted, height: 1.45),
             ),
             const SizedBox(height: 20),
             if (canUseGoogle) ...[
@@ -126,7 +125,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   side: const BorderSide(color: AppColors.line, width: 1.5),
                 ),
                 icon: const GoogleLogo(size: 20),
-                label: const Text('Tiếp tục với Google'),
+                label: Text(l10n.authContinueWithGoogle),
               ),
               const SizedBox(height: 20),
               const _OrDivider(),
@@ -138,8 +137,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 100,
-                decoration: const InputDecoration(
-                  labelText: 'Tên (không bắt buộc)',
+                decoration: InputDecoration(
+                  labelText: l10n.authNameLabel,
                   counterText: '',
                 ),
               ),
@@ -150,11 +149,11 @@ class _AuthScreenState extends State<AuthScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: 'Email'),
+              decoration: InputDecoration(labelText: l10n.authEmailLabel),
               validator: (v) {
                 final email = v?.trim() ?? '';
                 if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-                  return 'Nhập email hợp lệ, ví dụ ten@gmail.com';
+                  return l10n.authEmailInvalid;
                 }
                 return null;
               },
@@ -169,10 +168,12 @@ class _AuthScreenState extends State<AuthScreen> {
               ],
               onFieldSubmitted: (_) => _busy ? null : _submit(),
               decoration: InputDecoration(
-                labelText: 'Mật khẩu',
-                helperText: _register ? 'Ít nhất 8 ký tự' : null,
+                labelText: l10n.authPasswordLabel,
+                helperText: _register ? l10n.authPasswordHelper : null,
                 suffixIcon: IconButton(
-                  tooltip: _showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu',
+                  tooltip: _showPassword
+                      ? l10n.authHidePassword
+                      : l10n.authShowPassword,
                   icon: Icon(
                     _showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
                   ),
@@ -182,9 +183,9 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               validator: (v) {
                 final p = v ?? '';
-                if (p.isEmpty) return 'Nhập mật khẩu';
+                if (p.isEmpty) return l10n.authPasswordEmpty;
                 if (_register && p.length < 8) {
-                  return 'Mật khẩu cần ít nhất 8 ký tự';
+                  return l10n.authPasswordTooShort;
                 }
                 return null;
               },
@@ -208,7 +209,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_register ? 'Tạo tài khoản' : 'Đăng nhập'),
+                  : Text(_register ? l10n.authCreateAccount : l10n.authSignIn),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -219,19 +220,16 @@ class _AuthScreenState extends State<AuthScreen> {
                       _error = null;
                     }),
               child: Text(
-                _register
-                    ? 'Đã có tài khoản? Đăng nhập'
-                    : 'Chưa có tài khoản? Tạo tài khoản',
+                _register ? l10n.authSwitchToSignIn : l10n.authSwitchToRegister,
               ),
             ),
             if (!_register)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Quên mật khẩu? Liên hệ bộ phận hỗ trợ của iClever để được '
-                  'cấp lại.',
+                  l10n.authForgotPassword,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ),
           ],
@@ -248,6 +246,7 @@ class AccountSyncCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final account = AppScope.of(context).account;
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: account,
       builder: (context, _) {
@@ -259,30 +258,33 @@ class AccountSyncCard extends StatelessWidget {
               context,
               MaterialPageRoute(builder: (_) => const AuthScreen()),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                IconBadge(icon: LucideIcons.cloud),
-                SizedBox(width: 12),
+                const IconBadge(icon: LucideIcons.cloud),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Sao lưu lịch sử',
-                        style: TextStyle(
+                        l10n.authBackupTitle,
+                        style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           color: AppColors.text,
                         ),
                       ),
-                      SizedBox(height: 3),
+                      const SizedBox(height: 3),
                       Text(
-                        'Đăng nhập để giữ kết quả khi đổi máy',
-                        style: TextStyle(color: AppColors.muted, fontSize: 12),
+                        l10n.authBackupSubtitle,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Icon(LucideIcons.chevronRight, color: AppColors.faint),
+                const Icon(LucideIcons.chevronRight, color: AppColors.faint),
               ],
             ),
           );
@@ -290,11 +292,16 @@ class AccountSyncCard extends StatelessWidget {
 
         final last = account.lastSyncAt;
         final status = account.isSyncing
-            ? 'Đang đồng bộ...'
+            ? l10n.authSyncing
             : account.syncError ??
                   (last == null
-                      ? 'Chưa đồng bộ'
-                      : 'Đồng bộ lúc ${DateFormat('HH:mm, dd/MM', 'vi').format(last)}');
+                      ? l10n.authNotSynced
+                      : l10n.authSyncedAt(
+                          DateFormat(
+                            AppLang.isEn ? 'HH:mm, MMM d' : 'HH:mm, dd/MM',
+                            AppLang.code,
+                          ).format(last),
+                        ));
         return WhiteCard(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -332,7 +339,7 @@ class AccountSyncCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Đồng bộ ngay',
+                    tooltip: l10n.authSyncNow,
                     onPressed: account.isSyncing
                         ? null
                         : () => account.sync().catchError((_) {}),
@@ -347,19 +354,21 @@ class AccountSyncCard extends StatelessWidget {
                   TextButton(
                     onPressed: () => _changePassword(context, account),
                     child: Text(
-                      user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu',
+                      user.hasPassword
+                          ? l10n.authChangePassword
+                          : l10n.authSetPassword,
                     ),
                   ),
                   TextButton(
                     onPressed: () => _logout(context, account),
-                    child: const Text('Đăng xuất'),
+                    child: Text(l10n.authSignOut),
                   ),
                   TextButton(
                     onPressed: () => _deleteAccount(context, account),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.danger,
                     ),
-                    child: const Text('Xoá tài khoản'),
+                    child: Text(l10n.authDeleteAccount),
                   ),
                 ],
               ),
@@ -372,12 +381,9 @@ class AccountSyncCard extends StatelessWidget {
 
   Future<void> _logout(BuildContext context, AccountService account) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     await account.logout();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Đã đăng xuất. Lịch sử vẫn còn trên máy này.'),
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.authSignedOutSnack)));
   }
 
   Future<void> _changePassword(
@@ -386,25 +392,21 @@ class AccountSyncCard extends StatelessWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final hasPassword = account.user?.hasPassword ?? true;
+    final l10n = context.l10n;
     final done = await showDialog<bool>(
       context: context,
       builder: (_) => hasPassword
           ? _PasswordDialog(
-              title: 'Đổi mật khẩu',
-              fields: const [
-                'Mật khẩu hiện tại',
-                'Mật khẩu mới (ít nhất 8 ký tự)',
-              ],
-              confirmLabel: 'Đổi mật khẩu',
+              title: l10n.authChangePassword,
+              fields: [l10n.authCurrentPassword, l10n.authNewPassword],
+              confirmLabel: l10n.authChangePassword,
               action: (v) => account.changePassword(current: v[0], next: v[1]),
             )
           : _PasswordDialog(
-              title: 'Đặt mật khẩu',
-              message:
-                  'Bạn đang đăng nhập bằng Google. Đặt mật khẩu để có thể '
-                  'đăng nhập bằng email trên máy khác.',
-              fields: const ['Mật khẩu mới (ít nhất 8 ký tự)'],
-              confirmLabel: 'Đặt mật khẩu',
+              title: l10n.authSetPassword,
+              message: l10n.authSetPasswordMessage,
+              fields: [l10n.authNewPassword],
+              confirmLabel: l10n.authSetPassword,
               action: (v) => account.changePassword(next: v[0]),
             ),
     );
@@ -413,8 +415,8 @@ class AccountSyncCard extends StatelessWidget {
         SnackBar(
           content: Text(
             hasPassword
-                ? 'Đã đổi mật khẩu. Các máy khác đã được đăng xuất.'
-                : 'Đã đặt mật khẩu. Bạn có thể đăng nhập bằng email.',
+                ? l10n.authPasswordChangedSnack
+                : l10n.authPasswordSetSnack,
           ),
         ),
       );
@@ -427,15 +429,14 @@ class AccountSyncCard extends StatelessWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final hasPassword = account.user?.hasPassword ?? true;
+    final l10n = context.l10n;
     final done = await showDialog<bool>(
       context: context,
       builder: (_) => _PasswordDialog(
-        title: 'Xoá tài khoản?',
-        message:
-            'Tài khoản và toàn bộ lịch sử đã sao lưu trên máy chủ sẽ bị xoá '
-            'vĩnh viễn. Lịch sử trên máy này vẫn giữ nguyên.',
-        fields: hasPassword ? const ['Nhập mật khẩu để xác nhận'] : const [],
-        confirmLabel: 'Xoá tài khoản',
+        title: l10n.authDeleteTitle,
+        message: l10n.authDeleteMessage,
+        fields: hasPassword ? [l10n.authDeleteConfirmField] : const [],
+        confirmLabel: l10n.authDeleteAccount,
         destructive: true,
         action: (v) => hasPassword
             ? account.deleteAccount(password: v[0])
@@ -443,9 +444,7 @@ class AccountSyncCard extends StatelessWidget {
       ),
     );
     if (done == true) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Đã xoá tài khoản và dữ liệu sao lưu.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.authDeletedSnack)));
     }
   }
 }
@@ -490,7 +489,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   Future<void> _confirm() async {
     final values = _controllers.map((c) => c.text).toList();
     if (values.any((v) => v.isEmpty)) {
-      setState(() => _error = 'Vui lòng nhập đủ thông tin.');
+      setState(() => _error = context.l10n.authFillAllFields);
       return;
     }
     setState(() {
@@ -536,7 +535,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: const Text('Huỷ'),
+          child: Text(context.l10n.authCancel),
         ),
         TextButton(
           onPressed: _busy ? null : _confirm,
@@ -555,17 +554,17 @@ class _OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
-        Expanded(child: Divider()),
+        const Expanded(child: Divider()),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'hoặc dùng email',
-            style: TextStyle(color: AppColors.muted, fontSize: 13),
+            context.l10n.authOrUseEmail,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
           ),
         ),
-        Expanded(child: Divider()),
+        const Expanded(child: Divider()),
       ],
     );
   }

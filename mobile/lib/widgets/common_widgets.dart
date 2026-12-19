@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Đầu trang: nền trơn, tiêu đề lớn căn trái. Chiều cao theo nội dung nên
@@ -171,13 +172,17 @@ class StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final diff = improvement;
+    final l10n = context.l10n;
     return Row(
       children: [
-        StatItem(value: '$total', label: 'Lần phân tích'),
-        StatItem(value: averageScore?.toString() ?? '–', label: 'Điểm TB'),
+        StatItem(value: '$total', label: l10n.commonStatTotal),
+        StatItem(
+          value: averageScore?.toString() ?? '–',
+          label: l10n.commonStatAverage,
+        ),
         StatItem(
           value: diff == null ? '–' : (diff > 0 ? '+$diff' : '$diff'),
-          label: 'So với lần trước',
+          label: l10n.commonStatChange,
           valueColor: diff == null || diff == 0
               ? AppColors.text
               : (diff > 0 ? AppColors.success : AppColors.danger),
@@ -276,7 +281,7 @@ class AppLogo extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          semanticLabel: 'Logo Clever Skincare',
+          semanticLabel: context.l10n.commonLogoLabel,
         ),
       ),
     );
@@ -315,6 +320,8 @@ class IconBadge extends StatelessWidget {
 class MedicalDisclaimer extends StatelessWidget {
   const MedicalDisclaimer({super.key});
 
+  /// Bản tiếng Việt cố định, giữ để tương thích; giao diện nên dùng
+  /// `context.l10n.commonMedicalDisclaimer` để hiển thị theo ngôn ngữ.
   static const String text =
       'Kết quả do AI ước lượng từ ảnh, chỉ mang tính tham khảo và không thay '
       'thế chẩn đoán hay tư vấn của bác sĩ da liễu.';
@@ -327,15 +334,15 @@ class MedicalDisclaimer extends StatelessWidget {
         color: AppColors.warningTint,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.info, size: 18, color: AppColors.warning),
-          SizedBox(width: 10),
+          const Icon(LucideIcons.info, size: 18, color: AppColors.warning),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              text,
-              style: TextStyle(
+              context.l10n.commonMedicalDisclaimer,
+              style: const TextStyle(
                 color: AppColors.warning,
                 fontSize: 13,
                 height: 1.45,
@@ -363,7 +370,7 @@ Future<bool> confirmDestructive(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Huỷ'),
+          child: Text(context.l10n.commonCancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
