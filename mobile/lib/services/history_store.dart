@@ -53,6 +53,7 @@ class SqliteHistoryStore implements HistoryStore {
   // thể làm một dòng vượt giới hạn 2MB của CursorWindow trên Android.
   static const _columns = [
     'id',
+    'uid',
     'imagePath',
     'annotatedPath',
     'score',
@@ -69,11 +70,12 @@ class SqliteHistoryStore implements HistoryStore {
     final path = p.join(await getDatabasesPath(), 'skin_analysis.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE $_table (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT NOT NULL DEFAULT '',
             imagePath TEXT NOT NULL,
             annotatedImage TEXT NOT NULL DEFAULT '',
             annotatedPath TEXT NOT NULL DEFAULT '',
@@ -90,6 +92,21 @@ class SqliteHistoryStore implements HistoryStore {
             "ALTER TABLE $_table ADD COLUMN annotatedPath TEXT NOT NULL DEFAULT ''",
           );
           await _moveLegacyImagesToFiles(db);
+        }
+        if (oldVersion < 3) {
+          // Mã đồng bộ cho tài khoản; cấp mã cho các lần phân tích cũ.
+          await db.execute(
+            "ALTER TABLE $_table ADD COLUMN uid TEXT NOT NULL DEFAULT ''",
+          );
+          final rows = await db.query(_table, columns: ['id']);
+          for (final row in rows) {
+            await db.update(
+              _table,
+              {'uid': newHistoryUid()},
+              where: 'id = ?',
+              whereArgs: [row['id']],
+            );
+          }
         }
       },
     );

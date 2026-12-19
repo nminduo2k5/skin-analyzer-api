@@ -6,6 +6,7 @@ import 'package:gal/gal.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/l10n.dart';
 import 'image_export_error.dart';
 
 export 'image_export_error.dart';
@@ -53,30 +54,44 @@ class ImageStore {
   }) async {
     final path = _resolve(key);
     if (path == null || !await File(path).exists()) {
-      throw const ImageExportException('Ảnh không còn trên thiết bị.');
+      throw ImageExportException(
+        AppLang.t(
+          'Ảnh không còn trên thiết bị.',
+          'This photo is no longer on your device.',
+        ),
+      );
     }
     try {
       if (!await Gal.hasAccess(toAlbum: true) &&
           !await Gal.requestAccess(toAlbum: true)) {
-        throw const ImageExportException(
-          'Ứng dụng chưa được cấp quyền lưu ảnh. Hãy bật quyền Ảnh trong Cài đặt.',
-        );
+        throw ImageExportException(_deniedMessage);
       }
       await Gal.putImage(path, album: exportAlbum);
     } on GalException catch (e) {
       throw ImageExportException(switch (e.type) {
-        GalExceptionType.accessDenied =>
-          'Ứng dụng chưa được cấp quyền lưu ảnh. Hãy bật quyền Ảnh trong Cài đặt.',
-        GalExceptionType.notEnoughSpace =>
+        GalExceptionType.accessDenied => _deniedMessage,
+        GalExceptionType.notEnoughSpace => AppLang.t(
           'Bộ nhớ máy đã đầy, không lưu được ảnh.',
-        _ => 'Không lưu được ảnh. Vui lòng thử lại.',
+          "Your device storage is full, so the photo couldn't be saved.",
+        ),
+        _ => _failedMessage,
       });
     } on ImageExportException {
       rethrow;
     } catch (_) {
-      throw const ImageExportException('Không lưu được ảnh. Vui lòng thử lại.');
+      throw ImageExportException(_failedMessage);
     }
   }
+
+  static String get _deniedMessage => AppLang.t(
+    'Ứng dụng chưa được cấp quyền lưu ảnh. Hãy bật quyền Ảnh trong Cài đặt.',
+    "The app can't save photos yet. Allow Photos access in Settings.",
+  );
+
+  static String get _failedMessage => AppLang.t(
+    'Không lưu được ảnh. Vui lòng thử lại.',
+    "Couldn't save the photo. Please try again.",
+  );
 
   static const exportAlbum = 'Clever Skincare';
 

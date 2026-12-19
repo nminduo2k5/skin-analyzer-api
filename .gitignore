@@ -5,17 +5,62 @@ Thumbs.db
 *.iml
 .vscode/
 
-# Bí mật — KHÔNG BAO GIỜ commit
+# Bí mật — KHÔNG BAO GIỜ commit (mật khẩu, API key, token, khoá, chứng chỉ)
+# Biến môi trường: DATABASE_URL có mật khẩu PostgreSQL, token Cloudflare...
 .env
 .env.*
+*.env
+!.env.example
+!*.env.example
+.dev.vars
+.envrc
+# Ký ứng dụng Android/iOS
 *.jks
 *.keystore
 key.properties
 *.p12
+*.pfx
 *.mobileprovision
+*.cer
+*.p8
+# Khoá riêng, SSH, chứng chỉ TLS
+*.pem
+*.key
+*.crt
+*.csr
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.ppk
+# Tệp chứa mật khẩu / token của công cụ
+.pgpass
+.netrc
+.npmrc
+.pypirc
+.git-credentials
+.htpasswd
+# Tài khoản dịch vụ, API key
+*secret*
+*secrets*
+*credential*
+*credentials*
+service-account*.json
+*-service-account.json
+*_api_key*
+*apikey*
+api_keys.*
+google-services.json
+GoogleService-Info.plist
+# Bản sao lưu cơ sở dữ liệu (chứa email, mật khẩu đã băm của người dùng)
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
 
 # Server
 server/models/
+server/data/
 __pycache__/
 *.pyc
 .venv/
@@ -27,3 +72,9 @@ venv/
 *.pth
 *.onnx
 *.tflite
+
+# Bản build landing (scripts/build_landing.sh)
+build/
+
+# Ảnh chụp màn hình dùng để soát giao diện (chỉ chạy trên máy)
+mobile/test_shots/

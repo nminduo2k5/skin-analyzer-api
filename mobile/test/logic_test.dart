@@ -77,7 +77,11 @@ void main() {
       expect(SkinCondition.all, hasLength(8));
       for (var i = 0; i < 8; i++) {
         expect(SkinCondition.all[i].classId, i);
-        expect(SkinCondition.all[i].tips, isNotEmpty);
+        final c = SkinCondition.all[i];
+        expect(c.lifestyle, isNotEmpty);
+        expect(c.care, isNotEmpty);
+        expect(c.seeDoctor, isNotEmpty);
+        expect(c.description, isNotEmpty);
       }
       expect(SkinCondition.all.map((c) => c.color).toSet(), hasLength(8));
       expect(SkinCondition.byId(99), isNull);

@@ -3,6 +3,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_config.dart';
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'info_screens.dart';
@@ -21,8 +22,8 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -32,46 +33,42 @@ class _ConsentScreenState extends State<ConsentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const IconBadge(icon: LucideIcons.scanFace, size: 64),
+                    const AppLogo(size: 72),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Chào mừng đến với ${AppConfig.appName}',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
+                    Text(
+                      l10n.consentWelcome(AppConfig.appName),
+                      style: const TextStyle(
+                        fontFamily: AppFonts.display,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.text,
                         height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Chụp một tấm ảnh, AI sẽ đánh dấu các vấn đề da và giúp '
-                      'bạn theo dõi thay đổi theo thời gian.',
-                      style: TextStyle(
+                    Text(
+                      l10n.consentIntro,
+                      style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: 15,
                         height: 1.5,
                       ),
                     ),
                     const SizedBox(height: 28),
-                    const _Point(
+                    _Point(
                       icon: LucideIcons.cloud,
-                      title: 'Ảnh được gửi lên máy chủ để phân tích',
-                      body:
-                          'Ảnh bạn chọn sẽ được tải lên máy chủ của chúng tôi '
-                          'để AI xử lý và trả kết quả.',
+                      title: l10n.consentUploadTitle,
+                      body: l10n.consentUploadBody,
                     ),
-                    const _Point(
+                    _Point(
                       icon: LucideIcons.lock,
-                      title: 'Lịch sử chỉ lưu trên máy bạn',
-                      body:
-                          'Ảnh và kết quả các lần phân tích nằm trong bộ nhớ '
-                          'của ứng dụng. Bạn có thể xoá bất cứ lúc nào.',
+                      title: l10n.consentLocalTitle,
+                      body: l10n.consentLocalBody,
                     ),
-                    const _Point(
+                    _Point(
                       icon: LucideIcons.stethoscope,
-                      title: 'Không phải chẩn đoán y khoa',
-                      body: MedicalDisclaimer.text,
+                      title: l10n.consentNotMedicalTitle,
+                      body: l10n.commonMedicalDisclaimer,
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -82,7 +79,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                             builder: (_) => const PrivacyInfoScreen(),
                           ),
                         ),
-                        child: const Text('Đọc chi tiết về quyền riêng tư'),
+                        child: Text(l10n.consentPrivacyLink),
                       ),
                     ),
                   ],
@@ -98,10 +95,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
                     onChanged: (v) => setState(() => _agreed = v ?? false),
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Tôi đồng ý gửi ảnh của mình lên máy chủ để phân tích '
-                      'và hiểu rằng kết quả chỉ mang tính tham khảo.',
-                      style: TextStyle(fontSize: 14, height: 1.4),
+                    title: Text(
+                      l10n.consentAgree,
+                      style: const TextStyle(fontSize: 14, height: 1.4),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -109,7 +105,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                     onPressed: _agreed
                         ? () => AppScope.of(context).prefs.acceptConsent()
                         : null,
-                    child: const Text('Bắt đầu'),
+                    child: Text(l10n.consentStart),
                   ),
                 ],
               ),
@@ -144,7 +140,7 @@ class _Point extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
                     fontSize: 15,
                   ),

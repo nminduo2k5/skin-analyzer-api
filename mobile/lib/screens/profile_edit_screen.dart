@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../services/app_prefs.dart';
 import '../theme/app_theme.dart';
 
@@ -39,46 +40,48 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final prefs = AppScope.of(context).prefs;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final savedText = context.l10n.profileSaved;
     setState(() => _saving = true);
     await prefs.saveProfile(
       name: _nameController.text,
       skinType: _skinType,
       birthYear: _birthYear,
     );
-    messenger.showSnackBar(const SnackBar(content: Text('Đã lưu hồ sơ')));
+    messenger.showSnackBar(SnackBar(content: Text(savedText)));
     navigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final thisYear = DateTime.now().year;
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Thông tin cá nhân')),
+      appBar: AppBar(title: Text(l10n.profileTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const _Label('Tên hiển thị'),
+            _Label(l10n.profileNameLabel),
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               maxLength: 40,
-              decoration: const InputDecoration(
-                hintText: 'Ví dụ: Minh Anh',
+              decoration: InputDecoration(
+                hintText: l10n.profileNameHint,
                 counterText: '',
               ),
             ),
             const SizedBox(height: 20),
-            const _Label('Loại da'),
+            _Label(l10n.profileSkinTypeLabel),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final type in AppPrefs.skinTypes)
                   ChoiceChip(
-                    label: Text(type),
+                    label: Text(AppPrefs.skinTypeLabel(type)),
                     selected: _skinType == type,
                     onSelected: (selected) =>
                         setState(() => _skinType = selected ? type : null),
@@ -86,15 +89,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            const _Label('Năm sinh'),
+            _Label(l10n.profileBirthYearLabel),
             DropdownButtonFormField<int?>(
               initialValue: _birthYear,
               isExpanded: true,
               decoration: const InputDecoration(),
               items: [
-                const DropdownMenuItem<int?>(
+                DropdownMenuItem<int?>(
                   value: null,
-                  child: Text('Không chọn'),
+                  child: Text(l10n.profileBirthYearNone),
                 ),
                 for (var year = thisYear - 13; year >= thisYear - 100; year--)
                   DropdownMenuItem<int?>(value: year, child: Text('$year')),
@@ -102,15 +105,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               onChanged: (year) => setState(() => _birthYear = year),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Thông tin này chỉ được lưu trên máy của bạn và không được gửi '
-              'đi đâu.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            Text(
+              l10n.profilePrivacyNote,
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: const Text('Lưu'),
+              child: Text(l10n.profileSave),
             ),
           ],
         ),
@@ -131,7 +133,7 @@ class _Label extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
       ),

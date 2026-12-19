@@ -11,6 +11,12 @@ class HistoryRepository extends ChangeNotifier {
 
   final HistoryStore _store;
 
+  /// Gọi sau khi thêm một lần phân tích (dùng để đồng bộ tài khoản).
+  void Function(AnalysisHistory added)? onAdded;
+
+  /// Gọi sau khi người dùng xoá các lần phân tích (dùng để đồng bộ tài khoản).
+  void Function(List<AnalysisHistory> removed)? onRemoved;
+
   List<AnalysisHistory> _items = const [];
   bool _loaded = false;
   Object? _loadError;
@@ -61,22 +67,59 @@ class HistoryRepository extends ChangeNotifier {
     _items = [saved, ..._items]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     notifyListeners();
+    onAdded?.call(saved);
     return saved;
   }
 
   Future<void> remove(AnalysisHistory history) async {
+    await _removeLocal(history);
+    notifyListeners();
+    onRemoved?.call([history]);
+  }
+
+  Future<void> _removeLocal(AnalysisHistory history) async {
     final id = history.id;
     if (id != null) await _store.delete(id);
     await ImageStore.delete(history.imagePath);
     await ImageStore.delete(history.annotatedPath);
-    _items = _items.where((h) => !identical(h, history) && h.id != id).toList();
-    notifyListeners();
+    _items = _items
+        .where((h) => !identical(h, history) && h.uid != history.uid)
+        .toList();
   }
 
   Future<void> clear() async {
+    final removed = _items;
     await _store.clear();
     await ImageStore.clearAll();
     _items = const [];
     notifyListeners();
+    if (removed.isNotEmpty) onRemoved?.call(removed);
+  }
+
+  /// Áp dữ liệu tải về từ tài khoản: thêm các lần phân tích từ máy khác và xoá
+  /// các lần đã bị xoá ở máy khác. Không gọi [onAdded]/[onRemoved].
+  Future<void> applyRemote({
+    required List<AnalysisHistory> items,
+    required Set<String> deletedUids,
+  }) async {
+    var changed = false;
+    for (final h in _items.where((h) => deletedUids.contains(h.uid)).toList()) {
+      await _removeLocal(h);
+      changed = true;
+    }
+    final known = _items.map((h) => h.uid).toSet();
+    final added = <AnalysisHistory>[];
+    for (final h in items) {
+      if (known.contains(h.uid) || deletedUids.contains(h.uid)) continue;
+      final id = await _store.insert(h);
+      added.add(h.copyWith(id: id));
+      known.add(h.uid);
+    }
+    if (added.isNotEmpty) {
+      _items = [..._items, ...added]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      changed = true;
+    }
+    if (changed) notifyListeners();
   }
 }

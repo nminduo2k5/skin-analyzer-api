@@ -1,0 +1,468 @@
+{
+  "@@locale": "vi",
+  "languageTitle": "Ngôn ngữ",
+  "languageSystem": "Theo máy",
+  "languageVietnamese": "Tiếng Việt",
+  "languageEnglish": "English",
+  "consentWelcome": "Chào mừng đến với {appName}",
+  "@consentWelcome": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "consentIntro": "Chụp một tấm ảnh, AI sẽ đánh dấu các vấn đề da và giúp bạn theo dõi thay đổi theo thời gian.",
+  "consentUploadTitle": "Ảnh được gửi lên máy chủ để phân tích",
+  "consentUploadBody": "Ảnh bạn chọn sẽ được tải lên máy chủ của chúng tôi để AI xử lý và trả kết quả.",
+  "consentLocalTitle": "Lịch sử chỉ lưu trên máy bạn",
+  "consentLocalBody": "Ảnh và kết quả các lần phân tích nằm trong bộ nhớ của ứng dụng. Bạn có thể xoá bất cứ lúc nào.",
+  "consentNotMedicalTitle": "Không phải chẩn đoán y khoa",
+  "consentPrivacyLink": "Đọc chi tiết về quyền riêng tư",
+  "consentAgree": "Tôi đồng ý gửi ảnh của mình lên máy chủ để phân tích và hiểu rằng kết quả chỉ mang tính tham khảo.",
+  "consentStart": "Bắt đầu",
+  "shellHome": "Trang chủ",
+  "shellHistory": "Lịch sử",
+  "shellScan": "Soi da",
+  "shellProducts": "Sản phẩm",
+  "shellAccount": "Tài khoản",
+  "commonStatTotal": "Lần phân tích",
+  "commonStatAverage": "Điểm TB",
+  "commonStatChange": "So với lần trước",
+  "commonLogoLabel": "Logo Clever Skincare",
+  "commonMedicalDisclaimer": "Kết quả do AI ước lượng từ ảnh, chỉ mang tính tham khảo và không thay thế chẩn đoán hay tư vấn của bác sĩ da liễu.",
+  "commonCancel": "Huỷ",
+  "homeGreeting": "Chào bạn",
+  "homeGreetingName": "Chào {name}",
+  "@homeGreetingName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Hôm nay làn da của bạn thế nào?",
+  "homeShortcuts": "Lối tắt",
+  "homeShortcutHistory": "Lịch sử",
+  "homeShortcutPhotoGuide": "Cách chụp ảnh",
+  "homeShortcutProducts": "Sản phẩm",
+  "homeShortcutAbout": "Về ứng dụng",
+  "homeRecent": "Gần đây",
+  "homeSeeAll": "Xem tất cả",
+  "homeEmptyRecent": "Chưa có lần phân tích nào.\nBấm \"Soi da ngay\" để bắt đầu.",
+  "homeIntro": "Chụp một tấm ảnh khuôn mặt để biết làn da của bạn đang cần chăm sóc ở đâu.",
+  "homeNoIssues": "Không thấy vấn đề nào",
+  "homeAreasToCare": "{count} vùng cần chăm sóc",
+  "@homeAreasToCare": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLastScan": "Lần soi gần nhất {when}",
+  "@homeLastScan": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "homeScoreUp": "Tăng {count} điểm so với lần trước",
+  "@homeScoreUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreDown": "Giảm {count} điểm so với lần trước",
+  "@homeScoreDown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScanNow": "Soi da ngay",
+  "homeTodayAt": "hôm nay, {time}",
+  "@homeTodayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeYesterdayAt": "hôm qua, {time}",
+  "@homeYesterdayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRecentTitle": "Phân tích da",
+  "homeAreaCount": "{count} vùng",
+  "@homeAreaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyzeTitle": "Phân tích da",
+  "analyzePrompt": "Chụp hoặc chọn một ảnh khuôn mặt rõ nét để bắt đầu phân tích",
+  "analyzeTakePhoto": "Chụp ảnh",
+  "analyzePickGallery": "Chọn từ thư viện",
+  "analyzeTipsTitle": "Mẹo để kết quả chính xác",
+  "analyzeTipsBody": "Chụp trong ánh sáng tự nhiên, da mộc, không dùng bộ lọc. Bấm để xem hướng dẫn đầy đủ.",
+  "cameraTitle": "Phân tích da AI",
+  "cameraSourceCamera": "máy ảnh",
+  "cameraSourceGallery": "thư viện ảnh",
+  "cameraPermissionDenied": "Ứng dụng chưa được cấp quyền dùng {source}. Hãy bật quyền trong phần Cài đặt của điện thoại.",
+  "@cameraPermissionDenied": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraOpenFailed": "Không mở được {source}. Vui lòng thử lại.",
+  "@cameraOpenFailed": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraReadFailed": "Không đọc được ảnh. Vui lòng chọn ảnh khác.",
+  "cameraSaveFailed": "Không lưu được kết quả phân tích. Vui lòng thử lại.",
+  "cameraSelectedImageLabel": "Ảnh đã chọn để phân tích",
+  "cameraAnalyzing": "Đang phân tích...",
+  "cameraRetry": "Thử lại",
+  "cameraAnalyzeNow": "Phân tích ngay",
+  "cameraTakePhoto": "Chụp ảnh",
+  "cameraRetake": "Chụp lại",
+  "cameraGallery": "Thư viện",
+  "cameraEmptyPreview": "Chụp hoặc chọn ảnh để phân tích",
+  "cameraOverlayTitle": "AI đang phân tích ảnh của bạn",
+  "cameraOverlayBody": "Thường mất vài giây, đôi khi đến một phút.",
+  "resultSavedWeb": "Đã tải ảnh xuống.",
+  "resultSavedAlbum": "Đã lưu ảnh vào album \"{album}\".",
+  "@resultSavedAlbum": {
+    "placeholders": {
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "resultSaveFailed": "Không lưu được ảnh. Vui lòng thử lại.",
+  "resultDeleteTitle": "Xoá kết quả này?",
+  "resultDeleteMessage": "Ảnh và kết quả của lần phân tích này sẽ bị xoá vĩnh viễn.",
+  "resultDeleteConfirm": "Xoá",
+  "resultTitle": "Kết quả phân tích",
+  "resultSaveImageTooltip": "Lưu ảnh về máy",
+  "resultDeleteTooltip": "Xoá kết quả này",
+  "resultAnnotatedSegment": "Đã đánh dấu",
+  "resultOriginalSegment": "Ảnh gốc",
+  "resultSaveAnnotated": "Lưu ảnh đã đánh dấu",
+  "resultSaveOriginal": "Lưu ảnh gốc",
+  "resultNoAreas": "Không phát hiện vùng nào",
+  "resultAreasDetected": "{count} vùng được phát hiện",
+  "@resultAreasDetected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultIssueTypes": "{count} loại vấn đề • {when}",
+  "@resultIssueTypes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resultNoIssuesBody": "AI không tìm thấy vấn đề nào trong ảnh này. Nếu ảnh bị tối hoặc mờ, hãy thử chụp lại ở nơi đủ sáng.",
+  "resultDetailsTitle": "Chi tiết phát hiện",
+  "resultDetailsHint": "Bấm vào từng mục để xem thói quen nên có, cách chăm sóc và sản phẩm gợi ý.",
+  "resultAnalyzeAnother": "Phân tích ảnh khác",
+  "resultImageOtherDevice": "Ảnh chỉ lưu trên máy đã chụp, không được sao lưu lên tài khoản",
+  "resultImageMissing": "Ảnh không còn trên thiết bị",
+  "resultAreaCount": "{count} vùng",
+  "@resultAreaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultHabitsTitle": "Thói quen nên có",
+  "resultDailyCareTitle": "Chăm sóc da mỗi ngày",
+  "resultSeeDoctorLabel": "Khi nào nên đi khám: ",
+  "resultProductsTitle": "Sản phẩm tham khảo",
+  "resultScoreSemantics": "Điểm da {score} trên 100, xếp loại {grade}",
+  "@resultScoreSemantics": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "Lịch sử",
+  "historyLoadError": "Không tải được lịch sử phân tích.",
+  "historyRetry": "Thử lại",
+  "historyEmptyTitle": "Chưa có lịch sử phân tích",
+  "historyEmptyBody": "Sau mỗi lần phân tích, kết quả sẽ được lưu ở đây để bạn theo dõi làn da thay đổi theo thời gian.",
+  "historyEmptyAction": "Phân tích lần đầu",
+  "historyTrendTitle": "Xu hướng điểm da",
+  "historyTrendRecent": "{count} lần gần nhất",
+  "@historyTrendRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTrendSemantics": "Biểu đồ điểm da: từ {firstScore} điểm ngày {firstDate} đến {lastScore} điểm ngày {lastDate}",
+  "@historyTrendSemantics": {
+    "placeholders": {
+      "firstScore": {
+        "type": "int"
+      },
+      "firstDate": {
+        "type": "String"
+      },
+      "lastScore": {
+        "type": "int"
+      },
+      "lastDate": {
+        "type": "String"
+      }
+    }
+  },
+  "historyCompareTitle": "So sánh với lần trước",
+  "historyCompareNone": "Cả hai lần đều không phát hiện vấn đề nào.",
+  "historyDiffUnchanged": "không đổi",
+  "historyDiffUp": "tăng {count}",
+  "@historyDiffUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDiffDown": "giảm {count}",
+  "@historyDiffDown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCompareSemantics": "{label}: {count} vùng, {change} so với lần trước",
+  "@historyCompareSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "historyAreaCount": "{count} vùng",
+  "@historyAreaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyListTitle": "Lịch sử phân tích",
+  "historyListCount": "{count} lần",
+  "@historyListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyRowSummary": "{count} vùng • {time} • {grade}",
+  "@historyRowSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTitle": "Sản phẩm",
+  "productsMatchedTitle": "Phù hợp với kết quả của bạn",
+  "productsAllTitle": "Tất cả sản phẩm",
+  "productsOthersTitle": "Sản phẩm khác",
+  "productsBasicCareTitle": "Chăm sóc cơ bản",
+  "productsForCondition": "Cho {name}",
+  "@productsForCondition": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productsBannerTitleMatched": "Gợi ý cho làn da của bạn",
+  "productsBannerTitleDefault": "Sản phẩm chăm sóc da",
+  "productsBannerSubtitleNoAnalysis": "Hãy phân tích da để nhận gợi ý phù hợp với bạn",
+  "productsBannerSubtitleMatched": "Dựa trên lần phân tích gần nhất của bạn",
+  "productsBannerSubtitleNoIssues": "Lần phân tích gần nhất không có vấn đề cần gợi ý riêng",
+  "productsFilterAll": "Tất cả",
+  "productsFilterBasic": "Cơ bản",
+  "productsNote": "Gợi ý tham khảo theo thành phần, Clever Skincare không nhận tiền từ các hãng này. Hãy thử trên một vùng da nhỏ trước khi dùng. {credit}",
+  "@productsNote": {
+    "placeholders": {
+      "credit": {
+        "type": "String"
+      }
+    }
+  },
+  "authRegisteredSnack": "Đã tạo tài khoản. Lịch sử của bạn sẽ được sao lưu.",
+  "authSignedInSnack": "Đã đăng nhập. Lịch sử của bạn sẽ được đồng bộ.",
+  "authGoogleSignedInSnack": "Đã đăng nhập bằng Google. Lịch sử của bạn sẽ được đồng bộ.",
+  "authCreateAccount": "Tạo tài khoản",
+  "authSignIn": "Đăng nhập",
+  "authIntro": "Tài khoản giúp sao lưu kết quả phân tích và xem lại trên máy khác. Ảnh khuôn mặt không được tải lên, chỉ lưu trên máy này.",
+  "authContinueWithGoogle": "Tiếp tục với Google",
+  "authNameLabel": "Tên (không bắt buộc)",
+  "authEmailLabel": "Email",
+  "authEmailInvalid": "Nhập email hợp lệ, ví dụ ten@gmail.com",
+  "authPasswordLabel": "Mật khẩu",
+  "authPasswordHelper": "Ít nhất 8 ký tự",
+  "authHidePassword": "Ẩn mật khẩu",
+  "authShowPassword": "Hiện mật khẩu",
+  "authPasswordEmpty": "Nhập mật khẩu",
+  "authPasswordTooShort": "Mật khẩu cần ít nhất 8 ký tự",
+  "authSwitchToSignIn": "Đã có tài khoản? Đăng nhập",
+  "authSwitchToRegister": "Chưa có tài khoản? Tạo tài khoản",
+  "authForgotPassword": "Quên mật khẩu? Liên hệ bộ phận hỗ trợ của iClever để được cấp lại.",
+  "authBackupTitle": "Sao lưu lịch sử",
+  "authBackupSubtitle": "Đăng nhập để giữ kết quả khi đổi máy",
+  "authSyncing": "Đang đồng bộ...",
+  "authNotSynced": "Chưa đồng bộ",
+  "authSyncedAt": "Đồng bộ lúc {time}",
+  "@authSyncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authSyncNow": "Đồng bộ ngay",
+  "authChangePassword": "Đổi mật khẩu",
+  "authSetPassword": "Đặt mật khẩu",
+  "authSignOut": "Đăng xuất",
+  "authDeleteAccount": "Xoá tài khoản",
+  "authSignedOutSnack": "Đã đăng xuất. Lịch sử vẫn còn trên máy này.",
+  "authCurrentPassword": "Mật khẩu hiện tại",
+  "authNewPassword": "Mật khẩu mới (ít nhất 8 ký tự)",
+  "authSetPasswordMessage": "Bạn đang đăng nhập bằng Google. Đặt mật khẩu để có thể đăng nhập bằng email trên máy khác.",
+  "authPasswordChangedSnack": "Đã đổi mật khẩu. Các máy khác đã được đăng xuất.",
+  "authPasswordSetSnack": "Đã đặt mật khẩu. Bạn có thể đăng nhập bằng email.",
+  "authDeleteTitle": "Xoá tài khoản?",
+  "authDeleteMessage": "Tài khoản và toàn bộ lịch sử đã sao lưu trên máy chủ sẽ bị xoá vĩnh viễn. Lịch sử trên máy này vẫn giữ nguyên.",
+  "authDeleteConfirmField": "Nhập mật khẩu để xác nhận",
+  "authDeletedSnack": "Đã xoá tài khoản và dữ liệu sao lưu.",
+  "authFillAllFields": "Vui lòng nhập đủ thông tin.",
+  "authCancel": "Huỷ",
+  "authOrUseEmail": "hoặc dùng email",
+  "accountTitle": "Tài khoản",
+  "accountProfileFallback": "Hồ sơ của bạn",
+  "accountProfileHint": "Bấm để thêm tên, loại da và năm sinh",
+  "accountAge": "{age} tuổi",
+  "@accountAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "accountStatAnalyses": "Phân tích",
+  "accountStatAverageScore": "Điểm TB",
+  "accountStatDaysUsed": "Ngày dùng",
+  "accountMenuProfile": "Thông tin cá nhân",
+  "accountMenuProfileSubtitle": "Tên, loại da, năm sinh",
+  "accountMenuPrivacy": "Quyền riêng tư & dữ liệu",
+  "accountMenuPrivacySubtitle": "Cách ảnh được xử lý, xoá dữ liệu",
+  "accountMenuPhotoGuide": "Hướng dẫn chụp ảnh",
+  "accountMenuPhotoGuideSubtitle": "Để kết quả phân tích chính xác hơn",
+  "accountMenuAbout": "Về ứng dụng",
+  "accountMenuAboutSubtitle": "Cách tính điểm và giới hạn của kết quả",
+  "profileSaved": "Đã lưu hồ sơ",
+  "profileTitle": "Thông tin cá nhân",
+  "profileNameLabel": "Tên hiển thị",
+  "profileNameHint": "Ví dụ: Minh Anh",
+  "profileSkinTypeLabel": "Loại da",
+  "profileBirthYearLabel": "Năm sinh",
+  "profileBirthYearNone": "Không chọn",
+  "profilePrivacyNote": "Thông tin này chỉ được lưu trên máy của bạn và không được gửi đi đâu.",
+  "profileSave": "Lưu",
+  "infoPrivacyTitle": "Quyền riêng tư & dữ liệu",
+  "infoDeleteHistoryTitle": "Xoá toàn bộ lịch sử?",
+  "infoDeleteHistoryMessageSignedIn": "Tất cả ảnh và kết quả phân tích trên máy, cùng bản sao lưu trên tài khoản, sẽ bị xoá vĩnh viễn.",
+  "infoDeleteHistoryMessageLocal": "Tất cả ảnh và kết quả phân tích lưu trên máy sẽ bị xoá vĩnh viễn.",
+  "infoDeleteHistoryConfirm": "Xoá lịch sử",
+  "infoDeleteHistoryDone": "Đã xoá toàn bộ lịch sử phân tích",
+  "infoDeleteAllTitle": "Xoá mọi dữ liệu và rút lại đồng ý?",
+  "infoDeleteAllMessage": "Lịch sử, ảnh và hồ sơ của bạn sẽ bị xoá vĩnh viễn, kể cả bản sao lưu trên tài khoản, và bạn sẽ được đăng xuất. Ứng dụng sẽ quay về màn hình chào mừng. Muốn xoá hẳn tài khoản, dùng \"Xoá tài khoản\" ở tab Tài khoản.",
+  "infoDeleteAllConfirm": "Xoá tất cả",
+  "infoPrivacyProcessingTitle": "Ảnh được xử lý ở đâu",
+  "infoPrivacyProcessingBody": "Khi bạn bấm \"Phân tích ngay\", ảnh được gửi qua kết nối mạng tới máy chủ phân tích. Máy chủ xử lý ảnh trong bộ nhớ để tạo kết quả và không lưu lại ảnh sau khi trả kết quả.",
+  "infoPrivacyDeviceTitle": "Dữ liệu lưu trên thiết bị",
+  "infoPrivacyDeviceBody": "Ảnh gốc, ảnh đã đánh dấu, điểm số và hồ sơ (tên, loại da, năm sinh) được lưu trong bộ nhớ riêng của ứng dụng trên máy bạn. Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu này.",
+  "infoPrivacyAccountTitle": "Tài khoản (không bắt buộc)",
+  "infoPrivacyAccountBody": "Nếu bạn đăng nhập, máy chủ của iClever lưu email, mật khẩu đã mã hoá một chiều, hồ sơ và kết quả phân tích (điểm, loại vấn đề, số vùng, thời gian) để sao lưu và đồng bộ giữa các máy. Đăng nhập bằng Google thì chỉ nhận email, tên và mã tài khoản Google, không nhận mật khẩu Google. Ảnh khuôn mặt không bao giờ được tải lên tài khoản. Bạn có thể xoá tài khoản cùng toàn bộ dữ liệu này bất cứ lúc nào ở tab Tài khoản.",
+  "infoPrivacyPermissionsTitle": "Quyền truy cập",
+  "infoPrivacyPermissionsBody": "Ứng dụng chỉ mở máy ảnh hoặc thư viện ảnh khi bạn chủ động chọn chụp hoặc chọn ảnh, và chỉ nhận đúng tấm ảnh bạn chọn. Ứng dụng chỉ ghi vào thư viện ảnh khi bạn bấm \"Lưu ảnh\"; ảnh đã lưu ra thư viện không bị xoá khi xoá lịch sử hay gỡ ứng dụng.",
+  "infoPrivacyLimitsTitle": "Giới hạn của kết quả",
+  "infoDeleteHistoryButton": "Xoá toàn bộ lịch sử phân tích",
+  "infoDeleteAllButton": "Xoá mọi dữ liệu và rút lại đồng ý",
+  "infoPhotoGuideTitle": "Hướng dẫn chụp ảnh",
+  "infoPhotoLightTitle": "Ánh sáng tự nhiên, đều",
+  "infoPhotoLightBody": "Đứng đối diện cửa sổ hoặc nơi sáng đều. Tránh nắng gắt, đèn vàng, bóng đổ trên mặt và không dùng đèn flash.",
+  "infoPhotoFramingTitle": "Mặt chiếm phần lớn khung hình",
+  "infoPhotoFramingBody": "Giữ máy cách mặt khoảng một gang tay rưỡi, nhìn thẳng, để toàn bộ khuôn mặt nằm trong ảnh và nét.",
+  "infoPhotoBareSkinTitle": "Da mộc, sạch",
+  "infoPhotoBareSkinBody": "Rửa mặt, không trang điểm, tháo kính và vén tóc khỏi trán, má để AI nhìn rõ bề mặt da.",
+  "infoPhotoNoFilterTitle": "Không dùng bộ lọc",
+  "infoPhotoNoFilterBody": "Tắt chế độ làm đẹp và bộ lọc của máy ảnh; ảnh đã chỉnh sửa sẽ cho kết quả sai lệch.",
+  "infoPhotoConsistentTitle": "Chụp giống nhau mỗi lần",
+  "infoPhotoConsistentBody": "Để so sánh theo thời gian có ý nghĩa, hãy chụp cùng vị trí, cùng thời điểm trong ngày và cùng điều kiện ánh sáng.",
+  "infoAboutTitle": "Về ứng dụng",
+  "infoAboutAppBody": "Ứng dụng dùng mô hình thị giác máy tính để phát hiện và đếm các vùng da có dấu hiệu: da sạm, đồi mồi, lão hóa, lỗ chân lông to, mao mạch, mụn trứng cá, nám và tàn nhang.",
+  "infoAboutScoreTitle": "Điểm da được tính thế nào",
+  "infoAboutScoreBody": "Điểm bắt đầu từ 100 và giảm dần theo số vùng được phát hiện trong ảnh. Điểm phụ thuộc vào ánh sáng và góc chụp, nên hãy so sánh giữa các ảnh chụp trong điều kiện giống nhau.",
+  "infoAboutDeveloperTitle": "Nhà phát triển",
+  "infoAboutNotMedicalTitle": "Không phải thiết bị y tế",
+  "infoAboutNotMedicalBody": "{disclaimer} Nếu bạn lo lắng về một vùng da, hoặc thấy nốt, đốm thay đổi nhanh, hãy đi khám.",
+  "@infoAboutNotMedicalBody": {
+    "placeholders": {
+      "disclaimer": {
+        "type": "String"
+      }
+    }
+  }
+}

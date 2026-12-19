@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../app_config.dart';
+import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 
 enum ApiErrorKind { notConfigured, network, timeout, server, invalidResponse }
@@ -21,15 +22,30 @@ class ApiException implements Exception {
   String get userMessage {
     switch (kind) {
       case ApiErrorKind.notConfigured:
-        return 'Dịch vụ phân tích chưa được cấu hình. Vui lòng liên hệ bộ phận hỗ trợ.';
+        return AppLang.t(
+          'Dịch vụ phân tích chưa được cấu hình. Vui lòng liên hệ bộ phận hỗ trợ.',
+          'Analysis service is not set up. Please contact support.',
+        );
       case ApiErrorKind.network:
-        return 'Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng rồi thử lại.';
+        return AppLang.t(
+          'Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng rồi thử lại.',
+          'Can\'t reach the server. Check your connection and try again.',
+        );
       case ApiErrorKind.timeout:
-        return 'Máy chủ phản hồi quá lâu. Vui lòng thử lại sau ít phút.';
+        return AppLang.t(
+          'Máy chủ phản hồi quá lâu. Vui lòng thử lại sau ít phút.',
+          'The server took too long to respond. Please try again in a few minutes.',
+        );
       case ApiErrorKind.server:
-        return 'Máy chủ đang gặp sự cố khi phân tích ảnh. Vui lòng thử lại.';
+        return AppLang.t(
+          'Máy chủ đang gặp sự cố khi phân tích ảnh. Vui lòng thử lại.',
+          'The server had a problem analyzing your photo. Please try again.',
+        );
       case ApiErrorKind.invalidResponse:
-        return 'Kết quả trả về không hợp lệ. Vui lòng thử lại.';
+        return AppLang.t(
+          'Kết quả trả về không hợp lệ. Vui lòng thử lại.',
+          'The result was invalid. Please try again.',
+        );
     }
   }
 

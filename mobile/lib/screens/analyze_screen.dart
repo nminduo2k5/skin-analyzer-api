@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'camera_analysis_screen.dart';
@@ -14,16 +15,17 @@ class AnalyzeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final history = AppScope.of(context).history;
+    final l10n = context.l10n;
 
     return TabPage(
-      title: 'Phân tích da',
+      title: l10n.analyzeTitle,
       children: [
         WhiteCard(
           padding: const EdgeInsets.all(12),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B1220),
+              color: AppColors.tint,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -32,24 +34,21 @@ class AnalyzeScreen extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.primary, width: 2),
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.primary, width: 1.5),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     LucideIcons.scanFace,
-                    color: Colors.white,
+                    color: AppColors.primary,
                     size: 48,
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Chụp hoặc chọn một ảnh khuôn mặt rõ nét\nđể bắt đầu phân tích',
+                Text(
+                  l10n.analyzePrompt,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    height: 1.4,
-                  ),
+                  style: const TextStyle(color: AppColors.text, height: 1.45),
                 ),
               ],
             ),
@@ -57,7 +56,7 @@ class AnalyzeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         PrimaryButton(
-          text: 'Chụp ảnh',
+          text: l10n.analyzeTakePhoto,
           icon: LucideIcons.camera,
           onTap: () => CameraAnalysisScreen.open(
             context,
@@ -71,7 +70,7 @@ class AnalyzeScreen extends StatelessWidget {
             initialSource: ImageSource.gallery,
           ),
           icon: const Icon(LucideIcons.image, size: 18),
-          label: const Text('Chọn từ thư viện'),
+          label: Text(l10n.analyzePickGallery),
         ),
         const SizedBox(height: 12),
         ListenableBuilder(
@@ -92,40 +91,38 @@ class AnalyzeScreen extends StatelessWidget {
             context,
             MaterialPageRoute(builder: (_) => const PhotoGuideScreen()),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconBadge(
+              const IconBadge(
                 icon: LucideIcons.lightbulb,
                 color: AppColors.warning,
                 size: 36,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Mẹo để kết quả chính xác',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                      l10n.analyzeTipsTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
                         color: AppColors.text,
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
-                      'Chụp trong ánh sáng tự nhiên, da mộc, không dùng bộ lọc. '
-                      'Bấm để xem hướng dẫn đầy đủ.',
-                      style: TextStyle(
+                      l10n.analyzeTipsBody,
+                      style: const TextStyle(
                         color: AppColors.muted,
-                        fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronRight, color: AppColors.faint),
+              const Icon(LucideIcons.chevronRight, color: AppColors.faint),
             ],
           ),
         ),
