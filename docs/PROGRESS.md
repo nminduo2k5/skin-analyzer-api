@@ -2,6 +2,23 @@
 
 Ghi mới nhất lên đầu. Chỉ ghi kết quả đã kiểm chứng.
 
+## 19/12/2026
+
+- Sự cố server 19/12: devbox bị dựng lại lần 3, khoảng 09:03 giờ VN (hostname → `4dc6c70c98ee`). Lệnh tự khởi động bật **bản cũ** `~/skin-analyzer-api`: 1 mô hình, `/auth/google` và `/me` trả 404, Postgres không chạy.
+  - Cách xử lý: cài lại gói và bật DB từ `~/pgdata` khi bản cũ vẫn chạy, rồi tắt bản cũ và chạy `run_container.sh start`.
+  - Kiểm chứng qua tên miền: /health đủ 4 mô hình + database ok; /auth/google và /me trả 401; landing 200; dữ liệu tài khoản còn nguyên (users = 1).
+  - Việc còn lại: leader đổi lệnh tự khởi động sang `bash ~/clever-skincare/server/deploy/run_container.sh start`.
+
+## 18/12/2026
+
+- **Sự cố server 18/12**: devbox bị dựng lại (hostname `42722a6cef17` → `78a1d447cfba`), mất mọi thứ ngoài home: PostgreSQL và **toàn bộ dữ liệu tài khoản** (chưa có bản sao lưu). Lệnh tự khởi động bật bản cũ `~/skin-analyzer-api` nên đăng nhập Google báo "Máy chủ đang gặp sự cố" (404 HTML). Đã cài lại postgresql/libgl1, dựng cơ sở dữ liệu mới ở `~/pgdata` (trong home), `run_container.sh` tự cài gói thiếu + bật DB từ `~/pgdata`, sao lưu đầu tiên `~/backups/clever-skincare/clever_2026-12-18.dump`. Bản cũ bị bật lại từ ngoài devbox (docker exec) ngay sau khi tắt: chờ leader đổi lệnh khởi động sang bản mới.
+- 18/12, 10:43: leader báo đã đổi lệnh khởi động; tắt bản cũ, bản mới chạy ổn định (không tự bật lại bản cũ sau 90 giây). Kiểm tra qua tên miền: /health đủ 4 mô hình + database ok, /auth/google trả 401 invalid_google_token với token giả, đăng ký → /me → xoá tài khoản đạt. Đã sao lưu lại.
+- App, tab Sản phẩm: thay 5 sản phẩm mẫu bằng 36 sản phẩm thật của các hãng phổ biến (CeraVe, La Roche-Posay, The Ordinary, Bioderma, Avène, Eucerin, Vichy, Cetaphil, Neutrogena, Olay, COSRX, Some By Mi, SKIN1004, Klairs), có ảnh thật lấy từ Open Beauty Facts (CC BY-SA 3.0, nguồn từng ảnh trong `mobile/assets/products/SOURCES.md`, tổng ~600 KB). Theo yêu cầu chủ dự án dùng ảnh hãng thật. Bỏ nhãn "Đối tác" và giá (không phải đối tác, giá mỗi nơi khác); ghi rõ "Gợi ý tham khảo, Clever Skincare không nhận tiền từ các hãng". Thêm hàng lọc theo 8 vấn đề da + "Cơ bản"; gợi ý trong màn kết quả ưu tiên sản phẩm có vấn đề đó đứng đầu. Kiểm chứng: flutter analyze sạch, flutter test 37/37 (thêm `test/product_catalog_test.dart`), ảnh chụp màn hình đã xem.
+- Build `clever-skincare-1.0.3.apk` (versionCode 4, 51,3 MB), ký bằng khoá công ty (SHA-1 8F:FB:D4…3D:59), có đủ 36 ảnh sản phẩm.
+- App song ngữ Việt/Anh: Flutter gen-l10n (`mobile/l10n.yaml`, `lib/l10n/app_vi.arb` + `app_en.arb`, 235 khoá), `AppLang` cho dữ liệu tĩnh (8 vấn đề da, 36 mô tả sản phẩm) và thông báo lỗi; lỗi máy chủ dịch theo mã khi ở tiếng Anh. Mặc định theo ngôn ngữ máy (máy tiếng Việt → Việt, còn lại → Anh), chọn tay ở Tài khoản → Ngôn ngữ (lưu `app_locale`). Loại da vẫn lưu/đồng bộ bằng chuỗi tiếng Việt, chỉ đổi nhãn hiển thị. Kiểm chứng: analyze sạch, flutter test 40/40 (thêm test mở app tiếng Anh, đổi ngôn ngữ trong app, dịch lỗi máy chủ), đã xem ảnh chụp 12 màn ở tiếng Anh. Phiên bản 1.0.4+5.
+- 18/12, chiều: devbox bị dựng lại lần 2 (hostname → `31dab52a7d96`, khoảng 07:53 UTC), app báo "Lỗi máy chủ" (502). Lệnh tự khởi động không bật server. Chạy `run_container.sh start` (tự cài lại postgresql/libgl1, bật DB từ `~/pgdata`); dữ liệu tài khoản **còn nguyên** vì đã nằm trong home. Kiểm chứng qua tên miền: /health 200 đủ 4 mô hình + database ok, /auth/google 401 với token giả, landing 200.
+- **App iPhone build được** trên Build Hub công ty (build.iclever.vn, máy `macos-sequoia`): `mobile/build/ios-ipa/clever-skincare-1.0.4-unsigned.ipa` (9,7 MB, `vn.iclever.skinai` 1.0.4 build 5, iOS 13+, chưa ký). Dùng Xcode 16.4 + Swift Package Manager (không CocoaPods), Flutter 3.38.5 cài ở `~/Envs` trên máy Mac. Script `scripts/build_ios.sh` (+ `scripts/build_hub.py`) chạy trọn từ gom mã → build → tải về, đã chạy thử lại thành công (build #588). Hướng dẫn đầy đủ: `docs/TRIEN_KHAI_A_Z.md` Phần 8. Còn chờ: sếp/anh Huân ký + đẩy lên itms.vinsofts.com; đăng nhập Google trên iOS chưa bật (cần OAuth client iOS).
+
 ## 17/12/2026
 
 - Viết lại `docs/TRIEN_KHAI_A_Z.md` theo đúng server thật (devbox `ssh -p 2216 duongnm@100.92.227.67`, `run_container.sh`, cổng 5000, `~/.config/clever-skincare/api.env`, landing `~/landing`): bỏ hết chỗ phải tự điền và phần systemd/`/opt`/cổng 5100. Đã thử thật các lệnh kiểm tra (`status`, `/health`, `tailscale switch --list`, kiểm tra SHA256 3 mô hình: OK).

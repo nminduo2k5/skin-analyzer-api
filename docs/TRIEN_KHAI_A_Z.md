@@ -1,9 +1,9 @@
 # Triển khai Clever Skincare từ A đến Z
 
-Tài liệu này ghi đúng cách server đang chạy thật (cập nhật 17/12/2026). Mọi lệnh chép-dán là chạy được, không có chỗ phải tự điền.
+Tài liệu này ghi đúng cách server đang chạy thật (cập nhật 18/12/2026). Mọi lệnh chép-dán là chạy được, không có chỗ phải tự điền.
 
 - Lệnh ghi **"Trên máy Windows"**: chạy trong **Git Bash** (cửa sổ có dấu nhắc `HP@DESKTOP-... MINGW64`).
-- Lệnh ghi **"Trên server"**: chạy sau khi đã SSH vào (dấu nhắc `duongnm@42722a6cef17`).
+- Lệnh ghi **"Trên server"**: chạy sau khi đã SSH vào (dấu nhắc dạng `duongnm@31dab52a7d96`; tên máy đổi mỗi lần devbox bị dựng lại).
 
 ## Thông tin máy chủ
 
@@ -13,11 +13,11 @@ Tài liệu này ghi đúng cách server đang chạy thật (cập nhật 17/12
 | Lệnh vào server | `ssh -p 2216 duongnm@100.92.227.67` |
 | Mạng | Tailscale, tài khoản **congty**, tailnet `namto908.github` |
 | Máy chủ vật lý | `servericlever2` (IP công khai `14.225.83.198`), chạy Caddy, do anh leader quản lý |
-| Devbox (container) của mình | hostname `42722a6cef17`, Ubuntu 22.04, 20 CPU, 47 GB RAM, sudo không cần mật khẩu, **không có systemd, không có cron** |
+| Devbox (container) của mình | hostname `31dab52a7d96` (đổi mỗi lần devbox bị dựng lại: `42722a6cef17` → `78a1d447cfba` → `31dab52a7d96` ngày 18/12), Ubuntu 22.04, 20 CPU, 47 GB RAM, sudo không cần mật khẩu, **không có systemd, không có cron** |
 | Mã nguồn server | `/home/duongnm/clever-skincare` (repo `nminduo2k5/skin-analyzer-api`) |
 | Cổng server Python | `5000` |
 | Tệp cấu hình bí mật | `/home/duongnm/.config/clever-skincare/api.env` (chỉ mình đọc được) |
-| Cơ sở dữ liệu | PostgreSQL 14 trong devbox, database `clever_skincare`, user `clever` |
+| Cơ sở dữ liệu | PostgreSQL 14, dữ liệu ở `/home/duongnm/pgdata` (trong home, không mất khi devbox bị dựng lại), database `clever_skincare`, user `clever` |
 | Thư mục landing | `/home/duongnm/landing` |
 | Bản cũ (để quay lại khi cần) | `/home/duongnm/skin-analyzer-api` (đang tắt) |
 
@@ -72,7 +72,7 @@ Trên máy Windows:
 ssh -p 2216 duongnm@100.92.227.67
 ```
 
-Thấy dấu nhắc `duongnm@42722a6cef17:~$` là vào được. Gõ `exit` để thoát.
+Thấy dấu nhắc `duongnm@31dab52a7d96:~$` (hoặc tên máy khác nếu devbox bị dựng lại) là vào được. Gõ `exit` để thoát.
 
 Lỗi hay gặp:
 
@@ -259,12 +259,16 @@ ls -lh models/*.pt
 
 Phải ra 3 dòng `OK`. Đủ 4 tệp: `best.pt` 113M, `best_p2.pt` 112M, `yolo11x.pt` 110M, `rtdetr_l.pt` 189M.
 
-**6.4. Cơ sở dữ liệu và tệp cấu hình.** Trên server, chép nguyên khối này:
+**6.4. Cơ sở dữ liệu và tệp cấu hình.** Dữ liệu đặt trong `~/pgdata` để không mất khi devbox bị dựng lại. Trên server, chép nguyên khối này (chỉ làm khi chưa có `~/pgdata`):
 
 ```bash
+B=/usr/lib/postgresql/14/bin
+$B/initdb -D ~/pgdata -U duongnm -A scram-sha-256 --auth-local=trust -E UTF8 --locale=C.UTF-8
+printf "listen_addresses = '127.0.0.1'\nport = 5432\nunix_socket_directories = '/tmp'\n" >> ~/pgdata/postgresql.conf
+$B/pg_ctl -D ~/pgdata -l ~/pgdata/server.log -w start
 DB_PASS=$(openssl rand -hex 24)
-sudo -u postgres psql -c "CREATE USER clever WITH PASSWORD '$DB_PASS';"
-sudo -u postgres createdb -O clever clever_skincare
+psql -h /tmp -d postgres -c "CREATE ROLE clever LOGIN PASSWORD '$DB_PASS';"
+createdb -h /tmp -O clever clever_skincare
 mkdir -p ~/.config/clever-skincare
 cat > ~/.config/clever-skincare/api.env <<EOF
 DATABASE_URL=postgresql+psycopg://clever:$DB_PASS@127.0.0.1:5432/clever_skincare
@@ -303,10 +307,11 @@ Dấu vân tay SHA-1 (dùng cho Google Cloud): `8F:FB:D4:3D:17:7F:E9:F1:98:EA:B0
 
 ### 7.2. Tăng số phiên bản
 
-Trong `mobile/pubspec.yaml`, dòng `version:` (hiện là `1.0.2+3`):
+Trong `K:\DACS\skin-ai\mobile\pubspec.yaml`, dòng `version:` (hiện là `1.0.4+5`):
 
-- Số sau `+` **phải tăng** mỗi lần phát hành: `1.0.3+4`, `1.0.4+5`...
+- Số sau `+` **phải tăng** mỗi lần phát hành: `1.0.5+6`, `1.0.6+7`...
 - Số trước `+` là phiên bản người dùng thấy.
+- Số này dùng chung cho cả Android và iPhone (Phần 8).
 
 ### 7.3. Build
 
@@ -320,7 +325,13 @@ cd /k/DACS/skin-ai/mobile
 Tệp ra: `K:\DACS\skin-ai\mobile\build\app\outputs\flutter-apk\app-release.apk`. Đổi tên theo phiên bản, ví dụ:
 
 ```bash
-cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/clever-skincare-1.0.3.apk
+cp /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/app-release.apk /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.4.apk
+```
+
+Kiểm tra chữ ký (phải ra SHA-1 `8f:fb:d4:3d:...` ở 7.1):
+
+```bash
+"$LOCALAPPDATA/Android/Sdk/build-tools/36.1.0-rc1/apksigner.bat" verify --print-certs /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.4.apk | grep SHA-1
 ```
 
 Bản nộp Google Play (`.aab`):
@@ -350,6 +361,127 @@ Tải `clever-skincare-<phiên bản>.apk` lên đó, chuyển bản cũ vào th
 
 ---
 
+## Phần 8. Build app iPhone (iOS) qua Build Hub công ty
+
+Máy Windows không build được iOS. Công ty có máy Mac ảo dùng chung tên **iClever Build Hub**, điều khiển qua MCP. Không cần SSH hay VNC.
+
+### 8.1. Thông tin
+
+| | Giá trị |
+|---|---|
+| Dashboard | `https://build.iclever.vn` (chỉ xem trạng thái, lịch sử build, log; **không có nút tải file**) |
+| MCP macOS | `https://build.iclever.vn/macos` (Windows/Ubuntu/Android: `/windows`, `/ubuntu`, `/android`, cùng một token) |
+| Tài khoản | `duongnm`, vai trò Developer (xem, bật VM, build; không tắt VM, không VNC) |
+| Admin | `huanpv` (anh Huân), `namtt` |
+| Bot Telegram | `@IiClever_Agent_Bot` (gửi OTP, token, thông báo build) |
+| Bộ kit của công ty | `K:\DACS\macos-team-builder-kit\` (README.md, SKILL.md, `macos_team_mcp_client.py`, `win11_team_mcp_client.py`) |
+| Máy Mac | `macos-sequoia`: macOS 15.8.3, Intel x86_64, Xcode 26.2 (mặc định) và **Xcode 16.4** ở `/Applications/Xcode-16.4.0.app` |
+| Thư mục của mình trên máy Mac | mã: `/Users/duongnm/Work/clever-skincare`, kết quả: `/Users/duongnm/Artifacts`, công cụ: `/Users/duongnm/Envs` |
+| Flutter trên máy Mac | `/Users/duongnm/Envs/flutter` (3.38.5, cùng bản máy Windows; script tự cài nếu mất) |
+| Script build | `K:\DACS\skin-ai\scripts\build_ios.sh` (gọi `K:\DACS\skin-ai\scripts\build_hub.py`) |
+| Tệp ra | `K:\DACS\skin-ai\mobile\build\ios-ipa\clever-skincare-<phiên bản>-unsigned.ipa` |
+
+### 8.2. Lấy token (làm một lần)
+
+1. Mở `https://build.iclever.vn`, đăng nhập tài khoản `duongnm` (mật khẩu do sếp cấp, không ghi vào tài liệu).
+2. Lấy Chat ID: trong Telegram tìm `@userinfobot`, bấm **Start**, ghi lại dãy số ở dòng `Id:` (đó là Chat ID).
+3. Trong Telegram tìm **`@IiClever_Agent_Bot`** (chữ `I` hoa rồi `i` thường), bấm **Start**. Bỏ bước này web sẽ báo `Bad Request: chat not found`.
+4. Trên web, ô "Liên kết & Xác thực Telegram cá nhân": dán Chat ID, bấm **1. Gửi mã xác thực OTP tới Telegram**, nhập mã 6 số bot gửi (hết hạn sau 10 phút), bấm **Xác thực OTP**.
+5. Bot nhắn token dạng `mac_duongnm_...`. Lưu vào biến môi trường Windows (PowerShell, thay `<token>`):
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('MACOS_BUILDER_TOKEN', '<token>', 'User')
+   ```
+
+6. Kiểm tra (Git Bash):
+
+   ```bash
+   MACOS_BUILDER_TOKEN="$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('MACOS_BUILDER_TOKEN','User')" | tr -d '\r')" python /k/DACS/skin-ai/scripts/build_hub.py whoami
+   ```
+
+   Ra `"user": "duongnm"` là được.
+
+### 8.3. Cài MCP cho Claude Code (làm một lần, đã làm ngày 18/12)
+
+```bash
+mkdir -p ~/.claude/skills/macos-team-builder
+cp /k/DACS/macos-team-builder-kit/SKILL.md ~/.claude/skills/macos-team-builder/SKILL.md
+claude mcp add -s user macos-team-builder -e MACOS_BUILDER_URL=https://build.iclever.vn/macos -- python K:/DACS/macos-team-builder-kit/macos_team_mcp_client.py
+claude mcp list
+```
+
+- Token **không** ghi vào `C:\Users\HP\.claude.json`: client tự đọc biến môi trường ở 8.2. Đặt token xong phải **tắt hẳn rồi mở lại IDE** thì MCP mới nhận.
+- **Sửa bắt buộc trong bộ kit:** Cloudflare chặn client Python gốc (lỗi `HTTP 403: error code: 1010`). Đã thêm User-Agent vào hàm `_headers` trong `K:\DACS\macos-team-builder-kit\macos_team_mcp_client.py` và `K:\DACS\macos-team-builder-kit\win11_team_mcp_client.py`:
+
+  ```python
+  h = {"Authorization": f"Bearer {TOKEN}", "User-Agent": "iclever-build-hub-mcp/1.0"}
+  ```
+
+  Tải lại bộ kit mới từ công ty thì phải sửa lại dòng này.
+
+### 8.4. Build
+
+```bash
+bash /k/DACS/skin-ai/scripts/build_ios.sh
+```
+
+Script làm lần lượt (khoảng 5–10 phút):
+
+1. Gom phần cần cho iOS (`lib`, `assets`, `ios`, `pubspec.yaml`, `pubspec.lock`, `l10n.yaml`, `analysis_options.yaml`) vào `K:\DACS\skin-ai\mobile\build\ios-src` (khoảng 4 MB). Upload cả `mobile/` (300+ MB) sẽ bị ngắt kết nối.
+2. Giữ chỗ máy build (`acquire_slot`, loại `xcode`); có người đang dùng thì chờ tối đa 15 phút.
+3. Upload lên `/Users/duongnm/Work/clever-skincare`.
+4. Trên máy Mac:
+   - Dùng Xcode 16.4: `DEVELOPER_DIR=/Applications/Xcode-16.4.0.app/Contents/Developer`.
+   - Bật Swift Package Manager (`flutter config --enable-swift-package-manager`), **không dùng CocoaPods**: Ruby của máy (2.6) quá cũ để cài CocoaPods.
+   - `xcrun simctl runtime match set iphoneos18.5 22G86`: cho iOS SDK 18.5 dùng runtime iOS 18.6 có sẵn. Thiếu bước này Xcode báo `iOS 18.5 is not installed`. Chỉ áp dụng cho tài khoản `duongnm`.
+   - `flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn`.
+   - Gói `build/ios/iphoneos/Runner.app` vào `Payload/` rồi zip thành `/Users/duongnm/Artifacts/clever-skincare-<phiên bản>-unsigned.ipa`.
+5. Tải về `K:\DACS\skin-ai\mobile\build\ios-ipa\`: tải vào `K:\DACS\skin-ai\mobile\build\ios-ipa-tmp\`, kiểm tra file zip không hỏng rồi mới chép sang; lỗi mạng thì tự thử lại tối đa 3 lần.
+6. Luôn nhả chỗ (`release_slot`), kể cả khi lỗi.
+
+Mỗi lần chạy, bot Telegram nhắn "[Build thành công]" / "[Build thất bại]" kèm số build. Xem log: dashboard → tab **Lịch sử Build** → **Xem log**.
+
+Bản build ngày 18/12: `K:\DACS\skin-ai\mobile\build\ios-ipa\clever-skincare-1.0.4-unsigned.ipa` (9,7 MB, `vn.iclever.skinai` 1.0.4 build 5, iOS 13 trở lên).
+
+### 8.5. Gọi từng lệnh bằng tay (khi cần xem máy Mac)
+
+```bash
+export MACOS_BUILDER_TOKEN="$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('MACOS_BUILDER_TOKEN','User')" | tr -d '\r')"
+python /k/DACS/skin-ai/scripts/build_hub.py queue_status
+python /k/DACS/skin-ai/scripts/build_hub.py acquire_slot '{"task_type":"xcode","note":"Clever Skincare"}'
+python /k/DACS/skin-ai/scripts/build_hub.py run_shell '{"script":"ls -la ~/Artifacts","timeout":60}'
+python /k/DACS/skin-ai/scripts/build_hub.py list_artifacts
+python /k/DACS/skin-ai/scripts/build_hub.py download_artifact '{"artifact_rel_path":"clever-skincare-1.0.4-unsigned.ipa","local_dest":"K:/DACS/skin-ai/mobile/build/ios-ipa"}'
+python /k/DACS/skin-ai/scripts/build_hub.py release_slot
+```
+
+- `run_shell` chạy bằng **zsh**: biến chứa nhiều từ không tự tách như bash.
+- Sau `acquire_slot` **luôn** gọi `release_slot`.
+- `package_artifact` của hub luôn thêm đuôi `.zip` (ví dụ `clever-skincare-1.0.4.ipa.zip`). Đổi tên bỏ `.zip` là thành `.ipa`.
+- File trên máy Mac chỉ tải được qua `download_artifact`; web không có nút tải, không SSH/scp được.
+
+### 8.6. Cài lên iPhone
+
+IPA ở 8.4 **chưa ký**: không cài thẳng lên iPhone được. Quy trình của công ty (tin nhắn của anh Huân):
+
+1. Trên iPhone, mở `https://itms.vinsofts.com` bằng Safari, đăng ký ID máy (UDID).
+2. **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**: bật, khởi động lại máy.
+3. Gửi IPA cho sếp/anh Huân. Bên itms ký bằng tài khoản Apple công ty, upload và gửi link. Mình không cần tài khoản itms.
+4. Bấm link trên iPhone để cài. Nếu máy hỏi: **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị** → tin cậy nhà phát triển.
+
+Nếu cần tự ký: xin chứng chỉ `.p12`, provisioning profile (ad-hoc) cho `vn.iclever.skinai` và Team ID, rồi build bằng `flutter build ipa --export-options-plist=...` trên máy Mac.
+
+### 8.7. Đăng nhập Google trên iPhone
+
+Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không có `GOOGLE_IOS_CLIENT_ID` (xem `K:\DACS\skin-ai\mobile\lib\services\google_auth.dart`); đăng ký/đăng nhập email vẫn dùng được. Muốn bật:
+
+1. Google Cloud, project `clever-skincare`: tạo OAuth client loại **iOS**, bundle ID `vn.iclever.skinai`, Team ID Apple của công ty.
+2. Thêm client ID đó vào dòng `GOOGLE_CLIENT_IDS` trong `/home/duongnm/.config/clever-skincare/api.env` trên server (cách nhau bằng dấu phẩy), rồi `run_container.sh stop` và `start`.
+3. Thêm URL scheme (client ID đảo ngược) vào `K:\DACS\skin-ai\mobile\ios\Runner\Info.plist`.
+4. Build với `--dart-define=GOOGLE_IOS_CLIENT_ID=<client iOS>`.
+
+---
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
@@ -363,15 +495,28 @@ Tải `clever-skincare-<phiên bản>.apk` lên đó, chuyển bản cũ vào th
 | Ổ đĩa đầy | Ổ `/home/duongnm` dùng chung với máy chủ vật lý (còn khoảng 33 GB): trên server `df -h ~`, xoá `~/landing-backups` cũ hoặc báo anh leader |
 | Build báo `Keystore file ... not found` | Sai `storeFile` trong `mobile/android/key.properties` |
 | Cài APK báo "xung đột gói" | Gỡ bản cũ trên điện thoại (khác khoá ký) rồi cài lại |
+| **iOS:** `MACOS_BUILDER_TOKEN environment variable is not set` | Chưa làm 8.2 bước 5, hoặc IDE chưa mở lại sau khi đặt token. Script `build_ios.sh` tự đọc token nên không cần mở lại IDE |
+| **iOS:** `HTTP 403: error code: 1010` | Cloudflare chặn client Python: thêm User-Agent như 8.3 |
+| **iOS:** web báo `Bad Request: chat not found` khi gửi OTP | Chưa bấm Start với `@IiClever_Agent_Bot` (8.2 bước 3) |
+| **iOS:** `SSH key missing for macOS user duongnm` | Tài khoản macOS chưa được cấp khoá: báo anh Huân (`huanpv`). Ngày 18/12 anh đã sửa |
+| **iOS:** upload báo `ConnectionAbortedError` / `10053` | Gói quá lớn: dùng `build_ios.sh` (chỉ gửi phần cần), đừng upload cả `mobile/` |
+| **iOS:** `iOS 26.2 is not installed` / `iOS 18.5 is not installed` / `Found no destinations` | Phải dùng Xcode 16.4 + lệnh `simctl runtime match set` (8.4 bước 4) |
+| **iOS:** `requires a selected Development Team` khi `flutter build ipa` | Không có chứng chỉ Apple: dùng `flutter build ios --no-codesign` như script. Lỗi thật thường nằm trên, chạy thêm `-v` để xem |
+| **iOS:** `gem install cocoapods` lỗi `requires Ruby version >= 3.x` | Không cần CocoaPods: bật Swift Package Manager (8.4) |
+| **iOS:** `TimeoutError: The read operation timed out` lúc tải | Mạng chập chờn. Script tự thử lại; vẫn lỗi thì chạy lệnh `download_artifact` ở 8.5. File gốc vẫn còn trên máy Mac |
+| **iOS:** `vm_status` / `toolchain_info` trả `HTTP 500` | Lỗi phía hub, bỏ qua; dùng `whoami` (có `vm_state`) và `run_shell` |
 
 ## Việc còn thiếu
 
-- **Tự bật server khi devbox khởi động lại**: chưa có (không có systemd, cron). Nhờ anh leader thêm lệnh `bash /home/duongnm/clever-skincare/server/deploy/run_container.sh start` (chạy bằng user `duongnm`) vào phần khởi động của container.
+- **Tự bật server khi devbox khởi động lại / bị dựng lại**: ngày 18/12 devbox bị dựng lại và lệnh tự khởi động bật **bản cũ** `~/skin-analyzer-api`. Lệnh đúng (chạy bằng user `duongnm`): `bash /home/duongnm/clever-skincare/server/deploy/run_container.sh start`. Script tự cài lại `postgresql`, `libgl1` nếu thiếu và bật cơ sở dữ liệu từ `~/pgdata`.
 - **Sao lưu tự động**: chưa có, đang làm tay (Phần 5).
 - `/analyze` chưa giới hạn số lần gọi: trước khi quảng bá rộng nên thêm giới hạn tần suất.
 - Chưa có quên mật khẩu qua email (T-28, cần SMTP công ty).
+- **iPhone**: IPA 1.0.4 đã build (chưa ký), chờ sếp/anh Huân ký và đẩy lên itms (8.6). Đăng nhập Google trên iOS chưa bật (8.7).
+- Báo anh leader: bộ kit gốc bị Cloudflare chặn (8.3); Xcode 26.2 trên máy Mac thiếu gói iOS 26.2.
 
 ## Bảo mật cần nhớ
 
 - Không bao giờ commit hoặc gửi qua chat: `mobile/android/key.properties`, `*.jks`, `~/.config/clever-skincare/api.env`, mật khẩu cơ sở dữ liệu, tệp `.dump` sao lưu.
+- Token Build Hub (`MACOS_BUILDER_TOKEN`) và mật khẩu `build.iclever.vn`: chỉ để trong biến môi trường Windows, không ghi vào repo hay tài liệu (repo là public). Lộ token thì vào dashboard xin cấp lại.
 - Ảnh trong tập dữ liệu là riêng tư: không đưa lên git, landing hay tài liệu quảng cáo.
