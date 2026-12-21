@@ -91,7 +91,8 @@ Trên server:
 ```bash
 bash ~/clever-skincare/server/deploy/run_container.sh status    # xem đang chạy hay không
 bash ~/clever-skincare/server/deploy/run_container.sh start     # bật (đợi 30-60 giây nạp 4 mô hình)
-bash ~/clever-skincare/server/deploy/run_container.sh stop      # tắt
+bash ~/clever-skincare/server/deploy/run_container.sh stop      # tắt (chờ gunicorn thoát hẳn, tối đa 40 giây)
+bash ~/clever-skincare/server/deploy/run_container.sh restart   # tắt rồi bật: dùng sau khi đổi mã hoặc api.env
 tail -n 50 ~/clever-skincare/server/server.log                  # xem log
 curl -s http://127.0.0.1:5000/health                            # kiểm tra trong devbox
 ```
@@ -141,11 +142,11 @@ Trên server:
 cd ~/clever-skincare
 git pull --ff-only origin main
 server/.venv/bin/pip install -r server/requirements.txt
-bash server/deploy/run_container.sh stop
-bash server/deploy/run_container.sh start
+bash server/deploy/run_container.sh restart
 ```
 
 - Dòng `pip install` chỉ cần khi `server/requirements.txt` đổi. Chạy thừa cũng không sao.
+- `restart` = `stop` chờ gunicorn thoát hẳn rồi `start`. Nếu chạy `stop` và `start` rời nhau thì phải chờ `status` báo `Không chạy` rồi mới `start`, vì gunicorn thoát dần vài giây; `start` ngay sẽ báo "Đang chạy" và không bật gì cả (sự cố 21/12).
 - Server tắt khoảng 1 phút trong lúc nạp lại mô hình: tránh cập nhật giờ cao điểm.
 - Đổi thứ tự 8 lớp trong `server/api_server.py` thì app cũ trên điện thoại hiển thị sai: phải phát hành app mới cùng lúc.
 
@@ -322,16 +323,22 @@ cd /k/DACS/skin-ai/mobile
 /c/src/flutter/bin/flutter build apk --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn
 ```
 
+Bản có bản quyền (public key của app trên CMS, xem 9.2):
+
+```bash
+/c/src/flutter/bin/flutter build apk --release --dart-define=API_BASE_URL=https://clever-skincare.iclever.vn --dart-define=LICENSE_PUBLIC_KEY=VsKu5utTU5WSSTIBO89wza1YZeMhDknIHbM7SKvgtzE=
+```
+
 Tệp ra: `K:\DACS\skin-ai\mobile\build\app\outputs\flutter-apk\app-release.apk`. Đổi tên theo phiên bản, ví dụ:
 
 ```bash
-cp /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/app-release.apk /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.4.apk
+cp /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/app-release.apk /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.5.apk
 ```
 
 Kiểm tra chữ ký (phải ra SHA-1 `8f:fb:d4:3d:...` ở 7.1):
 
 ```bash
-"$LOCALAPPDATA/Android/Sdk/build-tools/36.1.0-rc1/apksigner.bat" verify --print-certs /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.4.apk | grep SHA-1
+"$LOCALAPPDATA/Android/Sdk/build-tools/36.1.0-rc1/apksigner.bat" verify --print-certs /k/DACS/skin-ai/mobile/build/app/outputs/flutter-apk/clever-skincare-1.0.5.apk | grep SHA-1
 ```
 
 Bản nộp Google Play (`.aab`):
@@ -482,6 +489,85 @@ Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không c�
 
 ---
 
+## Phần 9. Bản quyền (license) qua CMS iClever
+
+Tài liệu gốc của công ty: `license_api/license-api-guide.vi.md` (bản 30/11/2026). Phần này chỉ ghi những gì Clever Skincare dùng.
+
+### 9.1. Cách hoạt động
+
+- App **không bắt buộc tài khoản** để dùng bản quyền. Lần đầu phân tích, app mở màn **Bản quyền**: người dùng bấm **Dùng thử miễn phí** (mỗi máy một lần) hoặc **nhập key** mua từ iClever.
+- App gọi `https://license.iclever.vn/api/v1/client/activate-trial` hoặc `activate-key`, nhận **giấy phép** (`payloadJson` + chữ ký Ed25519) và `sessionToken`. App kiểm chữ ký bằng **public key của app** nhúng lúc build, kiểm đúng app, đúng mã thiết bị, đúng nonce; lưu vào máy.
+- Mỗi lần `/analyze`, app gửi kèm header `X-License-Payload` (base64 của payloadJson) và `X-License-Signature`. **Máy chủ phân tích** (`server/license_gate.py`) kiểm lại chữ ký bằng cùng public key, kiểm hạn và thời gian ân hạn. Sửa APK cũng không dùng được vì server tự kiểm.
+- Giấy phép dùng offline tối đa `graceHours` (server license đặt, mặc định 72 giờ) kể từ lúc cấp; app tự **heartbeat** khi mở để làm mới. Hết ân hạn thì cần mạng.
+- Mã thiết bị (`hwid`) là chuỗi ngẫu nhiên app tự tạo và lưu trong bộ nhớ app; gỡ app cài lại sẽ thành máy mới. Chấp nhận giới hạn này.
+
+Mặc định **cả app lẫn server đều tắt** tính năng này:
+- App: tắt khi build không truyền `LICENSE_PUBLIC_KEY`.
+- Server: tắt khi `api.env` không có `LICENSE_REQUIRED=1`. `/health` có mục `license` cho biết trạng thái.
+
+### 9.2. Đăng ký app trên CMS (làm một lần, cần quyền License Keys)
+
+1. Đăng nhập Google công ty tại `https://cms.iclever.vn`.
+2. **License Keys → Sản phẩm & Bảng giá → Đăng ký app**. Điền:
+   - slug: `clever-skincare` (phải đúng chữ này, app và server đều dùng)
+   - tên: `Clever Skincare`
+   - tiền tố key: `CLEV`
+   - cách xác thực: `key_only`
+   - phiên bản: số trong `mobile/pubspec.yaml` (hiện `1.0.4`)
+   - URL tải: `https://clever-skincare.iclever.vn`
+   - dùng thử: bật `freeTrialEnabled`, `freeTrialDays` theo sếp (hiện đặt **3** trên CMS, 21/12/2026; app hiển thị theo `planLabel` server trả nên đổi số ngày không cần build lại), `freeTrialAiQuotaUsd` = 0 (app không dùng AI chat/OCR của license server)
+3. Gửi đăng ký. App ở trạng thái PENDING; nhắn Super Admin (anh Huân `huanpv` hoặc `namtt`) duyệt. Không tự sửa `approval_status`.
+4. Sau khi duyệt, mở app trong CMS và chép **public key** (`ed25519_public_key`): chuỗi Base64 **44 ký tự** (khoá Ed25519 32 byte thô, như license server hiển thị; dạng DER SPKI 60 ký tự cũng dùng được). Đây **không phải bí mật**, được phép ghi vào lệnh build và `api.env`.
+   - App đã duyệt ngày 21/12/2026. Public key của Clever Skincare: `VsKu5utTU5WSSTIBO89wza1YZeMhDknIHbM7SKvgtzE=`
+5. Tạo gói giá (ví dụ `Gói 30 ngày`, planType `1_month`, `maxDevices` 1–2, `priceVnd` theo sếp, `aiQuotaUsd` 0). Cấp key: **License Keys → Cấp key**, chọn đúng app, số lượng 1–50. Key chỉ hiện lúc cấp; gửi cho khách qua kênh an toàn, không dán vào chat nhóm hay tài liệu.
+
+### 9.3. Bật trên server (sau khi có public key)
+
+Devbox hiện **chưa có** `server/license_gate.py` (nhánh chưa merge, code server trên đó là bản chép tay, xem 3.1). Chép 3 tệp từ máy mình trước (chạy trong Git Bash):
+
+```bash
+cd /k/DACS/skin-ai/server
+scp -P 2216 license_gate.py api_server.py requirements.txt duongnm@100.92.227.67:clever-skincare/server/
+```
+
+Gói `cryptography` đã có sẵn trong venv của devbox (bản 51.0.1), không cần cài thêm; chạy `pip install -r requirements.txt` thừa cũng không sao. Sau khi PR merge thì bước chép này thay bằng 3.2.
+
+Rồi thêm vào `/home/duongnm/.config/clever-skincare/api.env`:
+
+```
+LICENSE_PRODUCT_ID=clever-skincare
+LICENSE_PUBLIC_KEY=VsKu5utTU5WSSTIBO89wza1YZeMhDknIHbM7SKvgtzE=
+```
+
+Chưa thêm `LICENSE_REQUIRED=1` vội. Rồi `run_container.sh restart` (server tắt khoảng 1 phút), kiểm `curl -s https://clever-skincare.iclever.vn/health` thấy `"license":{"configured":true,"required":false,...}` và `/auth/google` vẫn trả 401.
+
+Public key đã được **kiểm chứng ngày 21/12/2026** bằng một license thật cấp trên CMS: chữ ký license server ký khớp với khoá ở 9.2, và `license_gate` cho qua giấy phép thật, từ chối chữ ký sửa. **Bước này đã làm trên devbox ngày 21/12/2026**: `api.env` có 2 biến trên, `/health` báo `configured: true`.
+
+### 9.4. Phát hành app có bản quyền
+
+1. Build APK với `--dart-define=LICENSE_PUBLIC_KEY=...` (7.3). iOS: `LICENSE_PUBLIC_KEY=VsKu5utTU5WSSTIBO89wza1YZeMhDknIHbM7SKvgtzE= bash /k/DACS/skin-ai/scripts/build_ios.sh`.
+2. Thử trên điện thoại: tab **Tài khoản** phải có mục **Bản quyền** ghi "Chưa kích hoạt". Bấm phân tích → màn Bản quyền → **Dùng thử miễn phí** → phân tích được. Trên CMS, License Keys của app phải thấy license Free Trial mới với thiết bị đang active.
+3. Thử key: cấp 1 key thử trên CMS, nhập vào app, kiểm "Đã kích hoạt"; thu hồi key đó trên CMS, bấm **Làm mới** trong app phải báo hết hạn. Xoá license thử sau khi xong. Key nào đã kích hoạt trên máy thử (kể cả key dùng kiểm chứng 21/12) phải **Reset thiết bị** trên CMS trước khi giao cho khách, vì gói 1 máy đã bị máy thử chiếm chỗ.
+4. Đưa APK lên Drive, cập nhật landing (Phần 4).
+
+### 9.5. Bắt buộc bản quyền trên server
+
+Chỉ làm khi phần lớn người dùng đã cài bản app mới (bản cũ không gửi giấy phép sẽ bị từ chối với mã `license_required`). Thêm `LICENSE_REQUIRED=1` vào `api.env`, rồi `run_container.sh restart`. Kiểm:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" -d '{"image":"x"}' https://clever-skincare.iclever.vn/analyze
+```
+
+Phải ra `403`. Muốn tắt gấp: xoá dòng `LICENSE_REQUIRED` rồi `restart`.
+
+### 9.6. Vận hành
+
+- Xem license, thiết bị, thu hồi, gia hạn, reset thiết bị: **License Keys** trên CMS. Reset thiết bị buộc khách kích hoạt lại.
+- Khách hết số máy (`maxDevices`): trên CMS gỡ thiết bị cũ của license đó.
+- Khách đổi điện thoại: cũng gỡ thiết bị cũ rồi nhập lại key trên máy mới. Dùng thử không chuyển máy được.
+- Public key thay đổi (chỉ khi app bị tạo lại trên CMS): phải build lại app **và** đổi `LICENSE_PUBLIC_KEY` trên server cùng lúc.
+- Mã lỗi server trả cho app: `license_required`, `license_invalid`, `license_expired`, `license_stale` (quá ân hạn, cần heartbeat), `license_unavailable` (server bật bắt buộc nhưng thiếu cấu hình).
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
@@ -505,6 +591,13 @@ Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không c�
 | **iOS:** `gem install cocoapods` lỗi `requires Ruby version >= 3.x` | Không cần CocoaPods: bật Swift Package Manager (8.4) |
 | **iOS:** `TimeoutError: The read operation timed out` lúc tải | Mạng chập chờn. Script tự thử lại; vẫn lỗi thì chạy lệnh `download_artifact` ở 8.5. File gốc vẫn còn trên máy Mac |
 | **iOS:** `vm_status` / `toolchain_info` trả `HTTP 500` | Lỗi phía hub, bỏ qua; dùng `whoami` (có `vm_state`) và `run_shell` |
+| **License:** `activate-trial` trả 404 `Sản phẩm chưa được duyệt` | App chưa đăng ký/duyệt trên CMS (9.2), hoặc sai slug `clever-skincare` |
+| **License:** app báo "Máy này đã dùng thử rồi" | Đúng thiết kế (một lần/máy). Khách cần key; hoặc admin xoá license trial của thiết bị đó trên CMS để thử lại |
+| **License:** `/analyze` trả 503 `license_unavailable` | `api.env` có `LICENSE_REQUIRED=1` nhưng thiếu `LICENSE_PUBLIC_KEY`: bổ sung (9.3) hoặc bỏ `LICENSE_REQUIRED` |
+| **License:** app kích hoạt được nhưng `/analyze` báo giấy phép không hợp lệ | Public key trong app và trên server khác nhau: so `LICENSE_PUBLIC_KEY` lúc build với `api.env` |
+| **License:** `license_stale` dù máy có mạng | Giờ máy chủ phân tích lệch: trên devbox `date -u`; hoặc `LICENSE_MAX_GRACE_HOURS` quá thấp |
+| `start` báo `Đang chạy (pid ...)` ngay sau `stop`, rồi server tắt hẳn | gunicorn chưa thoát xong lúc `start`. Chờ `status` báo `Không chạy` rồi `start` lại, hoặc dùng `restart` (script từ 21/12) |
+| **License:** script Python gọi `license.iclever.vn` bị 403 `error code: 1010` | Cloudflare chặn User-Agent `Python-urllib`. Đặt header `User-Agent` riêng (ví dụ `CleverSkincare/1.0.5`). App Flutter và curl không bị chặn |
 
 ## Việc còn thiếu
 
@@ -518,6 +611,7 @@ Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không c�
 - `/analyze` chưa giới hạn số lần gọi: trước khi quảng bá rộng nên thêm giới hạn tần suất.
 - Chưa có quên mật khẩu qua email (T-28, cần SMTP công ty).
 - **iPhone**: IPA 1.0.4 đã build (chưa ký), chờ sếp/anh Huân ký và đẩy lên itms (8.6). Đăng nhập Google trên iOS chưa bật (8.7).
+- **Bản quyền** (Phần 9, code xong 21/12, test đạt): app `clever-skincare` đã đăng ký và được duyệt trên CMS ngày 21/12, public key (9.2) đã kiểm chứng bằng 1 license thật cùng ngày, server devbox đã có `LICENSE_PUBLIC_KEY` (9.3, 21/12), APK và IPA 1.0.5 đã build. Việc tiếp: thử bản 1.0.5 trên điện thoại rồi đưa lên Drive, cập nhật landing (9.4) → sau vài tuần bật `LICENSE_REQUIRED=1` (9.5). Giá gói và số ngày dùng thử chờ sếp quyết.
 - Báo anh leader: bộ kit gốc bị Cloudflare chặn (8.3); Xcode 26.2 trên máy Mac thiếu gói iOS 26.2.
 
 ## Bảo mật cần nhớ
@@ -525,3 +619,4 @@ Chưa bật. Bản iOS ẩn nút "Tiếp tục với Google" khi build không c�
 - Không bao giờ commit hoặc gửi qua chat: `mobile/android/key.properties`, `*.jks`, `~/.config/clever-skincare/api.env`, mật khẩu cơ sở dữ liệu, tệp `.dump` sao lưu.
 - Token Build Hub (`MACOS_BUILDER_TOKEN`) và mật khẩu `build.iclever.vn`: chỉ để trong biến môi trường Windows, không ghi vào repo hay tài liệu (repo là public). Lộ token thì vào dashboard xin cấp lại.
 - Ảnh trong tập dữ liệu là riêng tư: không đưa lên git, landing hay tài liệu quảng cáo.
+- License key của khách (`CLEV-...`) chỉ hiện một lần lúc cấp trên CMS: không dán vào chat, tài liệu, log hay ảnh chụp màn hình. Public key Ed25519 của app thì công khai được.
