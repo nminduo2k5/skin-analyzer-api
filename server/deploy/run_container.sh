@@ -3,7 +3,8 @@
 # (máy chủ công ty: ssh -p 2216 duongnm@100.92.227.67, xem docs/TRIEN_KHAI_A_Z.md).
 #
 #   bash run_container.sh start [BIND]   mặc định BIND=0.0.0.0:5000 (Caddy trên máy chủ gọi vào cổng này)
-#   bash run_container.sh stop
+#   bash run_container.sh stop                 chờ gunicorn thoát hẳn (tối đa 40 giây)
+#   bash run_container.sh restart              stop rồi start (dùng khi cập nhật mã hoặc api.env)
 #   bash run_container.sh status
 #   bash run_container.sh backup         sao lưu cơ sở dữ liệu, giữ 30 ngày
 #
@@ -61,7 +62,18 @@ start)
   echo "Không lên được, xem $LOG_FILE"; exit 1
   ;;
 stop)
-  if running; then kill "$(cat "$PID_FILE")"; echo "Đã dừng"; else echo "Không chạy"; fi
+  if running; then
+    pid="$(cat "$PID_FILE")"
+    kill "$pid"
+    # gunicorn thoát dần (chờ request đang chạy xong), phải đợi nó thoát hẳn rồi mới start lại được
+    for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+    if kill -0 "$pid" 2>/dev/null; then kill -9 "$pid"; sleep 1; echo "Đã dừng (buộc tắt sau 40 giây)"; else echo "Đã dừng"; fi
+    rm -f "$PID_FILE"
+  else echo "Không chạy"; fi
+  ;;
+restart)
+  bash "$0" stop
+  exec bash "$0" start "${2:-0.0.0.0:5000}"
   ;;
 status)
   if running; then echo "Đang chạy (pid $(cat "$PID_FILE"))"; else echo "Không chạy"; fi
@@ -75,6 +87,6 @@ backup)
   echo "Đã sao lưu: $f"
   ;;
 *)
-  echo "Dùng: $0 start [BIND] | stop | status | backup"; exit 1
+  echo "Dùng: $0 start [BIND] | stop | restart | status | backup"; exit 1
   ;;
 esac
