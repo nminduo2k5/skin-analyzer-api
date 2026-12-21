@@ -899,4 +899,83 @@ class L10nEn extends L10n {
   String infoAboutNotMedicalBody(String disclaimer) {
     return '$disclaimer If you are worried about an area of skin, or notice a mole or spot changing quickly, see a doctor.';
   }
+
+  @override
+  String get licenseTitle => 'License';
+
+  @override
+  String get licenseIntro =>
+      'To analyze your skin, start the free trial or enter a license key bought from iClever.';
+
+  @override
+  String get licenseTrialButton => 'Start free trial';
+
+  @override
+  String get licenseTrialNote => 'One free trial per device.';
+
+  @override
+  String get licenseKeyLabel => 'License key';
+
+  @override
+  String get licenseKeyHint => 'e.g. CLEV-XXXX-XXXX';
+
+  @override
+  String get licenseActivate => 'Activate key';
+
+  @override
+  String licenseBuyHint(String url) {
+    return 'To buy a key, contact iClever at $url';
+  }
+
+  @override
+  String get licenseStatusTrial => 'Free trial';
+
+  @override
+  String get licenseStatusActive => 'Activated';
+
+  @override
+  String get licenseStatusExpired => 'Expired';
+
+  @override
+  String get licenseStatusRefresh => 'Connect to the internet to refresh';
+
+  @override
+  String get licenseStatusNone => 'Not activated';
+
+  @override
+  String licensePlan(String plan) {
+    return 'Plan: $plan';
+  }
+
+  @override
+  String licenseExpires(String date) {
+    return 'Expires: $date';
+  }
+
+  @override
+  String get licenseLifetime => 'No expiry';
+
+  @override
+  String licenseKeyShown(String key) {
+    return 'Key: $key';
+  }
+
+  @override
+  String get licenseRefresh => 'Refresh';
+
+  @override
+  String get licenseActivated => 'License activated.';
+
+  @override
+  String get licenseTrialStarted => 'Free trial started.';
+
+  @override
+  String get licenseRefreshed => 'License refreshed.';
+
+  @override
+  String get licenseNewKeyTitle => 'Enter another key';
+
+  @override
+  String get licenseDataNote =>
+      'When you start the trial or activate a key, the app sends iClever\'s license server: the key (if any), a random device ID created by the app, the device type (Android/iPhone) and the app version. No photos are sent.';
 }

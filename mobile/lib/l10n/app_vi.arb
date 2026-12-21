@@ -464,5 +464,56 @@
         "type": "String"
       }
     }
-  }
+  },
+  "licenseTitle": "Bản quyền",
+  "licenseIntro": "Để phân tích da, bạn có thể dùng thử miễn phí hoặc nhập key bản quyền mua từ iClever.",
+  "licenseTrialButton": "Dùng thử miễn phí",
+  "licenseTrialNote": "Mỗi máy được dùng thử một lần.",
+  "licenseKeyLabel": "Key bản quyền",
+  "licenseKeyHint": "Ví dụ: CLEV-XXXX-XXXX",
+  "licenseActivate": "Kích hoạt key",
+  "licenseBuyHint": "Mua key: liên hệ iClever tại {url}",
+  "@licenseBuyHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseStatusTrial": "Đang dùng thử",
+  "licenseStatusActive": "Đã kích hoạt",
+  "licenseStatusExpired": "Đã hết hạn",
+  "licenseStatusRefresh": "Cần kết nối mạng để làm mới",
+  "licenseStatusNone": "Chưa kích hoạt",
+  "licensePlan": "Gói: {plan}",
+  "@licensePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseExpires": "Hết hạn: {date}",
+  "@licenseExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseLifetime": "Không giới hạn thời gian",
+  "licenseKeyShown": "Key: {key}",
+  "@licenseKeyShown": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseRefresh": "Làm mới",
+  "licenseActivated": "Đã kích hoạt bản quyền.",
+  "licenseTrialStarted": "Đã bắt đầu dùng thử.",
+  "licenseRefreshed": "Đã làm mới bản quyền.",
+  "licenseNewKeyTitle": "Nhập key khác",
+  "licenseDataNote": "Khi dùng thử hoặc kích hoạt, app gửi tới máy chủ bản quyền của iClever: key (nếu có), một mã thiết bị ngẫu nhiên do app tạo, loại máy (Android/iPhone) và phiên bản app. Không gửi ảnh."
 }

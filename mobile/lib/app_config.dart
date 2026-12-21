@@ -46,6 +46,33 @@ class AppConfig {
     'GOOGLE_IOS_CLIENT_ID',
   );
 
+  /// Phiên bản hiển thị, gửi kèm khi kích hoạt license. Giữ khớp pubspec.yaml.
+  static const String appVersion = '1.0.5';
+
+  /// License iClever (license.iclever.vn, xem license_api/license-api-guide.vi.md).
+  /// Slug app trên CMS (License Keys → Sản phẩm & Bảng giá).
+  static const String licenseProductId = String.fromEnvironment(
+    'LICENSE_PRODUCT_ID',
+    defaultValue: 'clever-skincare',
+  );
+
+  /// Public key Ed25519 của app (DER SPKI Base64), lấy trên CMS sau khi app
+  /// được duyệt. Không phải bí mật. Để trống thì app không bật license.
+  static const String licensePublicKey = String.fromEnvironment(
+    'LICENSE_PUBLIC_KEY',
+  );
+
+  static const String licenseServerUrl = String.fromEnvironment(
+    'LICENSE_SERVER_URL',
+    defaultValue: 'https://license.iclever.vn',
+  );
+
+  /// Nơi người dùng liên hệ mua key.
+  static const String licenseContactUrl = 'https://iclever.vn/#contact';
+
+  static bool get licenseEnabled =>
+      licenseProductId.isNotEmpty && licensePublicKey.isNotEmpty;
+
   /// Thời gian chờ tối đa cho một lần phân tích.
   static const Duration analyzeTimeout = Duration(seconds: 60);
 

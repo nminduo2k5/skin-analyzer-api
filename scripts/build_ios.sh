@@ -5,6 +5,7 @@
 #
 # Cần: biến môi trường Windows MACOS_BUILDER_TOKEN (xem docs/TRIEN_KHAI_A_Z.md,
 # Phần 8) và bộ kit ở K:\DACS\macos-team-builder-kit.
+# Tuỳ chọn: LICENSE_PUBLIC_KEY=<public key app trên CMS> để bật bản quyền (Phần 9).
 # Kết quả: K:\DACS\skin-ai\mobile\build\ios-ipa\clever-skincare-<phiên bản>-unsigned.ipa
 set -euo pipefail
 
@@ -13,6 +14,9 @@ MOBILE="$ROOT/mobile"
 VERSION="$(grep '^version:' "$MOBILE/pubspec.yaml" | awk '{print $2}' | cut -d+ -f1)"
 IPA="clever-skincare-$VERSION-unsigned.ipa"
 API_BASE_URL="${API_BASE_URL:-https://clever-skincare.iclever.vn}"
+LICENSE_PUBLIC_KEY="${LICENSE_PUBLIC_KEY:-}"
+DEFINES="--dart-define=API_BASE_URL=$API_BASE_URL"
+[ -n "$LICENSE_PUBLIC_KEY" ] && DEFINES="$DEFINES --dart-define=LICENSE_PUBLIC_KEY=$LICENSE_PUBLIC_KEY"
 
 if [ -z "${MACOS_BUILDER_TOKEN:-}" ]; then
   MACOS_BUILDER_TOKEN="$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('MACOS_BUILDER_TOKEN','User')" | tr -d '\r')"
@@ -54,7 +58,7 @@ fi
 flutter config --enable-swift-package-manager >/dev/null
 xcrun simctl runtime match set iphoneos18.5 22G86 >/dev/null 2>&1 || true
 cd \$HOME/Work/clever-skincare
-flutter build ios --release --no-codesign --dart-define=API_BASE_URL=$API_BASE_URL 2>&1 | grep -v 'available)' | tail -15
+flutter build ios --release --no-codesign $DEFINES 2>&1 | grep -v 'available)' | tail -15
 cd build/ios && rm -rf Payload && mkdir Payload && cp -R iphoneos/Runner.app Payload/
 mkdir -p \$HOME/Artifacts && rm -f \$HOME/Artifacts/$IPA
 zip -qry \$HOME/Artifacts/$IPA Payload

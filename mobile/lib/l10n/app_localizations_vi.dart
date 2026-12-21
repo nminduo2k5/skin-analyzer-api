@@ -820,4 +820,83 @@ class L10nVi extends L10n {
   String infoAboutNotMedicalBody(String disclaimer) {
     return '$disclaimer Nếu bạn lo lắng về một vùng da, hoặc thấy nốt, đốm thay đổi nhanh, hãy đi khám.';
   }
+
+  @override
+  String get licenseTitle => 'Bản quyền';
+
+  @override
+  String get licenseIntro =>
+      'Để phân tích da, bạn có thể dùng thử miễn phí hoặc nhập key bản quyền mua từ iClever.';
+
+  @override
+  String get licenseTrialButton => 'Dùng thử miễn phí';
+
+  @override
+  String get licenseTrialNote => 'Mỗi máy được dùng thử một lần.';
+
+  @override
+  String get licenseKeyLabel => 'Key bản quyền';
+
+  @override
+  String get licenseKeyHint => 'Ví dụ: CLEV-XXXX-XXXX';
+
+  @override
+  String get licenseActivate => 'Kích hoạt key';
+
+  @override
+  String licenseBuyHint(String url) {
+    return 'Mua key: liên hệ iClever tại $url';
+  }
+
+  @override
+  String get licenseStatusTrial => 'Đang dùng thử';
+
+  @override
+  String get licenseStatusActive => 'Đã kích hoạt';
+
+  @override
+  String get licenseStatusExpired => 'Đã hết hạn';
+
+  @override
+  String get licenseStatusRefresh => 'Cần kết nối mạng để làm mới';
+
+  @override
+  String get licenseStatusNone => 'Chưa kích hoạt';
+
+  @override
+  String licensePlan(String plan) {
+    return 'Gói: $plan';
+  }
+
+  @override
+  String licenseExpires(String date) {
+    return 'Hết hạn: $date';
+  }
+
+  @override
+  String get licenseLifetime => 'Không giới hạn thời gian';
+
+  @override
+  String licenseKeyShown(String key) {
+    return 'Key: $key';
+  }
+
+  @override
+  String get licenseRefresh => 'Làm mới';
+
+  @override
+  String get licenseActivated => 'Đã kích hoạt bản quyền.';
+
+  @override
+  String get licenseTrialStarted => 'Đã bắt đầu dùng thử.';
+
+  @override
+  String get licenseRefreshed => 'Đã làm mới bản quyền.';
+
+  @override
+  String get licenseNewKeyTitle => 'Nhập key khác';
+
+  @override
+  String get licenseDataNote =>
+      'Khi dùng thử hoặc kích hoạt, app gửi tới máy chủ bản quyền của iClever: key (nếu có), một mã thiết bị ngẫu nhiên do app tạo, loại máy (Android/iPhone) và phiên bản app. Không gửi ảnh.';
 }

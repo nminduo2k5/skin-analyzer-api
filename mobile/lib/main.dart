@@ -14,6 +14,7 @@ import 'services/app_prefs.dart';
 import 'services/history_repository.dart';
 import 'services/history_store.dart';
 import 'services/image_store.dart';
+import 'services/license_service.dart';
 import 'services/skin_api_client.dart';
 import 'theme/app_theme.dart';
 import 'widgets/main_shell.dart';
@@ -30,21 +31,26 @@ Future<void> main() async {
   final history = HistoryRepository(
     kIsWeb ? MemoryHistoryStore() : SqliteHistoryStore(),
   );
+  final storage = await SharedPreferences.getInstance();
   final account = AccountService(
-    storage: await SharedPreferences.getInstance(),
+    storage: storage,
     history: history,
     prefs: prefs,
   );
   // Không chờ: màn hình tự cập nhật khi dữ liệu tải xong. Đã đăng nhập thì
   // đồng bộ với tài khoản sau khi đọc xong lịch sử trên máy.
   history.load().then((_) => account.sync()).catchError((_) {});
+  // License iClever: đọc giấy phép đã lưu rồi heartbeat nền (không chờ).
+  final license = LicenseService(storage: storage);
+  license.load().catchError((_) {});
 
   runApp(
     SkinAIApp(
       prefs: prefs,
       history: history,
-      api: SkinApiClient(),
+      api: SkinApiClient(licenseHeaders: () => license.requestHeaders),
       account: account,
+      license: license,
     ),
   );
 }
@@ -56,12 +62,14 @@ class SkinAIApp extends StatelessWidget {
     required this.history,
     required this.api,
     required this.account,
+    required this.license,
   });
 
   final AppPrefs prefs;
   final HistoryRepository history;
   final SkinApiClient api;
   final AccountService account;
+  final LicenseService license;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +78,7 @@ class SkinAIApp extends StatelessWidget {
       history: history,
       api: api,
       account: account,
+      license: license,
       child: ListenableBuilder(
         listenable: prefs,
         builder: (context, _) {

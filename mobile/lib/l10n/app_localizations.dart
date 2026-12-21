@@ -1511,6 +1511,144 @@ abstract class L10n {
   /// In vi, this message translates to:
   /// **'{disclaimer} Nếu bạn lo lắng về một vùng da, hoặc thấy nốt, đốm thay đổi nhanh, hãy đi khám.'**
   String infoAboutNotMedicalBody(String disclaimer);
+
+  /// No description provided for @licenseTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản quyền'**
+  String get licenseTitle;
+
+  /// No description provided for @licenseIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để phân tích da, bạn có thể dùng thử miễn phí hoặc nhập key bản quyền mua từ iClever.'**
+  String get licenseIntro;
+
+  /// No description provided for @licenseTrialButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng thử miễn phí'**
+  String get licenseTrialButton;
+
+  /// No description provided for @licenseTrialNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi máy được dùng thử một lần.'**
+  String get licenseTrialNote;
+
+  /// No description provided for @licenseKeyLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Key bản quyền'**
+  String get licenseKeyLabel;
+
+  /// No description provided for @licenseKeyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: CLEV-XXXX-XXXX'**
+  String get licenseKeyHint;
+
+  /// No description provided for @licenseActivate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt key'**
+  String get licenseActivate;
+
+  /// No description provided for @licenseBuyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mua key: liên hệ iClever tại {url}'**
+  String licenseBuyHint(String url);
+
+  /// No description provided for @licenseStatusTrial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng thử'**
+  String get licenseStatusTrial;
+
+  /// No description provided for @licenseStatusActive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt'**
+  String get licenseStatusActive;
+
+  /// No description provided for @licenseStatusExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hết hạn'**
+  String get licenseStatusExpired;
+
+  /// No description provided for @licenseStatusRefresh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần kết nối mạng để làm mới'**
+  String get licenseStatusRefresh;
+
+  /// No description provided for @licenseStatusNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kích hoạt'**
+  String get licenseStatusNone;
+
+  /// No description provided for @licensePlan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói: {plan}'**
+  String licensePlan(String plan);
+
+  /// No description provided for @licenseExpires.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn: {date}'**
+  String licenseExpires(String date);
+
+  /// No description provided for @licenseLifetime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không giới hạn thời gian'**
+  String get licenseLifetime;
+
+  /// No description provided for @licenseKeyShown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Key: {key}'**
+  String licenseKeyShown(String key);
+
+  /// No description provided for @licenseRefresh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm mới'**
+  String get licenseRefresh;
+
+  /// No description provided for @licenseActivated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt bản quyền.'**
+  String get licenseActivated;
+
+  /// No description provided for @licenseTrialStarted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bắt đầu dùng thử.'**
+  String get licenseTrialStarted;
+
+  /// No description provided for @licenseRefreshed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã làm mới bản quyền.'**
+  String get licenseRefreshed;
+
+  /// No description provided for @licenseNewKeyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập key khác'**
+  String get licenseNewKeyTitle;
+
+  /// No description provided for @licenseDataNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi dùng thử hoặc kích hoạt, app gửi tới máy chủ bản quyền của iClever: key (nếu có), một mã thiết bị ngẫu nhiên do app tạo, loại máy (Android/iPhone) và phiên bản app. Không gửi ảnh.'**
+  String get licenseDataNote;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

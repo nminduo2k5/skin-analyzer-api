@@ -10,6 +10,7 @@ import 'package:skin_app/services/account_service.dart';
 import 'package:skin_app/services/app_prefs.dart';
 import 'package:skin_app/services/history_repository.dart';
 import 'package:skin_app/services/history_store.dart';
+import 'package:skin_app/services/license_service.dart';
 import 'package:skin_app/services/skin_api_client.dart';
 
 Future<(AppPrefs, HistoryRepository)> pumpApp(
@@ -47,6 +48,12 @@ Future<(AppPrefs, HistoryRepository)> pumpApp(
         baseUrl: 'https://api.test',
       ),
       account: account,
+      // Không cấu hình public key: license tắt như bản build hiện tại.
+      license: LicenseService(
+        storage: await SharedPreferences.getInstance(),
+        client: MockClient((_) async => http.Response('', 500)),
+        publicKey: '',
+      ),
     ),
   );
   await tester.pumpAndSettle();

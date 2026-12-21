@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # build-name+build-number. Tăng build-number (sau dấu +) cho mỗi lần phát hành
 # lên cửa hàng.
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ^3.10.4
@@ -26,6 +26,7 @@ dependencies:
   gal: ^2.3.3
   web: ^1.1.1
   google_sign_in: ^7.2.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

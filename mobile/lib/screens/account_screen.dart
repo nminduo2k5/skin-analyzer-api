@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'auth_screen.dart';
 import 'info_screens.dart';
+import 'license_screen.dart';
 import 'profile_edit_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -77,7 +78,7 @@ class AccountScreen extends StatelessWidget {
     final scope = AppScope.of(context);
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scope.history, scope.prefs]),
+      listenable: Listenable.merge([scope.history, scope.prefs, scope.license]),
       builder: (context, _) {
         final prefs = scope.prefs;
         final history = scope.history;
@@ -176,6 +177,15 @@ class AccountScreen extends StatelessWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  if (scope.license.enabled) ...[
+                    AccountMenuItem(
+                      icon: LucideIcons.keyRound,
+                      title: l10n.licenseTitle,
+                      subtitle: licenseStatusLabel(l10n, scope.license),
+                      onTap: () => _push(context, const LicenseScreen()),
+                    ),
+                    const Divider(indent: 68),
+                  ],
                   AccountMenuItem(
                     icon: LucideIcons.user2,
                     title: l10n.accountMenuProfile,

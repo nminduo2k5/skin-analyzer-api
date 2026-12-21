@@ -9,9 +9,11 @@ import '../app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/analysis_history.dart';
 import '../services/image_store.dart';
+import '../services/license_service.dart';
 import '../services/skin_api_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import 'license_screen.dart';
 import 'result_screen.dart';
 
 /// Chọn ảnh, xem trước và gửi đi phân tích.
@@ -93,6 +95,17 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
     if (bytes == null || _isAnalyzing) return;
 
     final scope = AppScope.of(context);
+    final license = scope.license;
+    // License iClever: chưa dùng thử/kích hoạt thì mở màn bản quyền trước.
+    if (license.status == LicenseStatus.needsRefresh) {
+      await license.onRejectedByServer();
+      if (!mounted) return;
+    }
+    if (!license.canAnalyze) {
+      final ok = await openLicenseScreen(context);
+      if (!ok || !mounted) return;
+    }
+
     setState(() {
       _isAnalyzing = true;
       _error = null;
@@ -133,6 +146,15 @@ class _CameraAnalysisScreenState extends State<CameraAnalysisScreen> {
         _isAnalyzing = false;
         _error = e.userMessage;
       });
+      // Máy chủ từ chối giấy phép (hết hạn, cần làm mới...): làm mới rồi mở
+      // màn bản quyền để người dùng xử lý.
+      if (e.kind == ApiErrorKind.license &&
+          e.detail != 'license_unavailable' &&
+          license.enabled) {
+        await license.onRejectedByServer();
+        if (!mounted) return;
+        if (!license.canAnalyze) await openLicenseScreen(context);
+      }
     } catch (e) {
       debugPrint('Lưu kết quả thất bại: $e');
       if (!mounted) return;
