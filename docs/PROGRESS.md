@@ -4,6 +4,13 @@ Ghi mới nhất lên đầu. Chỉ ghi kết quả đã kiểm chứng.
 
 ## 19/12/2026
 
+- Landing đổi màu và font theo app (`AppColors`, `AppFonts` trong `mobile/lib/theme/app_theme.dart`).
+  - Màu: hồng gỗ `#A8475F`, nền hồng phấn `#F8F3F1`, chữ nâu mận `#33242A`, xanh xô thơm cho kết quả tốt; dải "An toàn dữ liệu" nền nâu mận.
+  - Ảnh minh hoạ giao diện app trên landing bỏ màu xanh dương cũ, dùng thanh tiêu đề nền sáng như app.
+  - Tiêu đề dùng Lora: tự phục vụ đúng tệp font của app (`landing/lora-*.ttf`, `OFL-Lora.txt`), vì bản Lora tải từ Google Fonts bị tách dấu ở chữ có dấu chồng (ấ, ế, ố). Đã thêm 3 tệp vào `FILES` của `deploy_landing.sh` và `build_landing.sh`.
+  - Kiểm chứng: chụp Chrome headless ở 1366px và 390px (trong iframe 390px), dấu tiếng Việt hiển thị đúng, không tràn ngang.
+  - Đã deploy 19/12 (`deploy_landing.sh`, có sao lưu bản trước trong `~/landing-backups`): 12 tệp trả 200, font phục vụ đúng `font/ttf`, chụp trang thật hiển thị đúng màu và dấu.
+
 - Sự cố server 19/12: devbox bị dựng lại lần 3, khoảng 09:03 giờ VN (hostname → `4dc6c70c98ee`). Lệnh tự khởi động bật **bản cũ** `~/skin-analyzer-api`: 1 mô hình, `/auth/google` và `/me` trả 404, Postgres không chạy.
   - Cách xử lý: cài lại gói và bật DB từ `~/pgdata` khi bản cũ vẫn chạy, rồi tắt bản cũ và chạy `run_container.sh start`.
   - Kiểm chứng qua tên miền: /health đủ 4 mô hình + database ok; /auth/google và /me trả 401; landing 200; dữ liệu tài khoản còn nguyên (users = 1).

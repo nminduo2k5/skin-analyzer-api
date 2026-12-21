@@ -14,7 +14,7 @@ SSH_TARGET="${SSH_TARGET:-duongnm@100.92.227.67}"
 SSH_PORT="${SSH_PORT:-2216}"
 WEB_DIR="${WEB_DIR:-landing}"            # tính từ home của user: /home/duongnm/landing
 SITE="${SITE:-https://clever-skincare.iclever.vn}"
-FILES="index.html privacy.html xoa-tai-khoan.html styles.css favicon.png apple-touch-icon.png app-icon.png gioi-thieu.mp4 gioi-thieu-poster.jpg"
+FILES="index.html privacy.html xoa-tai-khoan.html styles.css favicon.png apple-touch-icon.png app-icon.png gioi-thieu.mp4 gioi-thieu-poster.jpg lora-medium.ttf lora-semibold.ttf OFL-Lora.txt"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 echo "== 1/4 Tạo build/landing"
