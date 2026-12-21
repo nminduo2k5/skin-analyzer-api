@@ -78,3 +78,9 @@ build/
 
 # Ảnh chụp màn hình dùng để soát giao diện (chỉ chạy trên máy)
 mobile/test_shots/
+
+# Tài liệu nội bộ công ty, không đưa lên repo public
+license_api/
+docs/*.pdf
+# Ảnh chụp CMS / màn hình (có thể chứa license key)
+landing/*.PNG
