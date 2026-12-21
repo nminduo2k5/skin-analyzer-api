@@ -2,3 +2,4 @@ flask>=2.3,<4
 pillow>=10.1
 numpy
 pytest>=8
+sqlalchemy>=2.0,<3

@@ -3,19 +3,22 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_config.dart';
 import '../app_scope.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 
 class _InfoSection extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final String title;
   final String body;
 
   const _InfoSection({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.body,
-  });
+  }) : assert(icon != null || leading != null);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,7 @@ class _InfoSection extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconBadge(icon: icon, size: 40),
+            leading ?? IconBadge(icon: icon!, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -34,7 +37,7 @@ class _InfoSection extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.text,
                       fontSize: 15,
                     ),
@@ -68,80 +71,83 @@ class PrivacyInfoScreen extends StatelessWidget {
   Future<void> _deleteHistory(BuildContext context) async {
     final scope = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final ok = await confirmDestructive(
       context,
-      title: 'Xoá toàn bộ lịch sử?',
-      message:
-          'Tất cả ảnh và kết quả phân tích lưu trên máy sẽ bị xoá vĩnh viễn.',
-      confirmLabel: 'Xoá lịch sử',
+      title: l10n.infoDeleteHistoryTitle,
+      message: scope.account.isSignedIn
+          ? l10n.infoDeleteHistoryMessageSignedIn
+          : l10n.infoDeleteHistoryMessageLocal,
+      confirmLabel: l10n.infoDeleteHistoryConfirm,
     );
     if (!ok) return;
     await scope.history.clear();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Đã xoá toàn bộ lịch sử phân tích')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.infoDeleteHistoryDone)));
   }
 
   Future<void> _deleteEverything(BuildContext context) async {
     final scope = AppScope.of(context);
     final navigator = Navigator.of(context);
+    final l10n = context.l10n;
     final ok = await confirmDestructive(
       context,
-      title: 'Xoá mọi dữ liệu và rút lại đồng ý?',
-      message:
-          'Lịch sử, ảnh và hồ sơ của bạn sẽ bị xoá vĩnh viễn. Ứng dụng sẽ quay '
-          'về màn hình chào mừng.',
-      confirmLabel: 'Xoá tất cả',
+      title: l10n.infoDeleteAllTitle,
+      message: l10n.infoDeleteAllMessage,
+      confirmLabel: l10n.infoDeleteAllConfirm,
     );
     if (!ok) return;
     await scope.history.clear();
+    if (scope.account.isSignedIn) {
+      try {
+        await scope.account.sync();
+      } catch (_) {
+        // Không có mạng: vẫn xoá trên máy và đăng xuất.
+      }
+      await scope.account.logout();
+    }
     navigator.popUntil((route) => route.isFirst);
     await scope.prefs.reset();
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Quyền riêng tư & dữ liệu')),
+      appBar: AppBar(title: Text(l10n.infoPrivacyTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const _InfoSection(
+          _InfoSection(
             icon: LucideIcons.cloud,
-            title: 'Ảnh được xử lý ở đâu',
-            body:
-                'Khi bạn bấm "Phân tích ngay", ảnh được gửi qua kết nối mạng '
-                'tới máy chủ phân tích. Máy chủ xử lý ảnh trong bộ nhớ để tạo '
-                'kết quả và không lưu lại ảnh sau khi trả kết quả.',
+            title: l10n.infoPrivacyProcessingTitle,
+            body: l10n.infoPrivacyProcessingBody,
           ),
-          const _InfoSection(
+          _InfoSection(
             icon: LucideIcons.lock,
-            title: 'Dữ liệu lưu trên thiết bị',
-            body:
-                'Ảnh gốc, ảnh đã đánh dấu, điểm số và hồ sơ (tên, loại da, năm '
-                'sinh) chỉ được lưu trong bộ nhớ riêng của ứng dụng trên máy '
-                'bạn. Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu này.',
+            title: l10n.infoPrivacyDeviceTitle,
+            body: l10n.infoPrivacyDeviceBody,
           ),
-          const _InfoSection(
+          _InfoSection(
+            icon: LucideIcons.user,
+            title: l10n.infoPrivacyAccountTitle,
+            body: l10n.infoPrivacyAccountBody,
+          ),
+          _InfoSection(
             icon: LucideIcons.camera,
-            title: 'Quyền truy cập',
-            body:
-                'Ứng dụng chỉ mở máy ảnh hoặc thư viện ảnh khi bạn chủ động '
-                'chọn chụp hoặc chọn ảnh, và chỉ nhận đúng tấm ảnh bạn chọn. '
-                'Ứng dụng chỉ ghi vào thư viện ảnh khi bạn bấm "Lưu ảnh"; ảnh '
-                'đã lưu ra thư viện không bị xoá khi xoá lịch sử hay gỡ ứng dụng.',
+            title: l10n.infoPrivacyPermissionsTitle,
+            body: l10n.infoPrivacyPermissionsBody,
           ),
-          const _InfoSection(
+          _InfoSection(
             icon: LucideIcons.stethoscope,
-            title: 'Giới hạn của kết quả',
-            body: MedicalDisclaimer.text,
+            title: l10n.infoPrivacyLimitsTitle,
+            body: l10n.commonMedicalDisclaimer,
           ),
           if (showDataControls) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _deleteHistory(context),
               icon: const Icon(LucideIcons.trash2, size: 18),
-              label: const Text('Xoá toàn bộ lịch sử phân tích'),
+              label: Text(l10n.infoDeleteHistoryButton),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -151,7 +157,7 @@ class PrivacyInfoScreen extends StatelessWidget {
                 side: const BorderSide(color: AppColors.danger),
               ),
               icon: const Icon(LucideIcons.shield, size: 18),
-              label: const Text('Xoá mọi dữ liệu và rút lại đồng ý'),
+              label: Text(l10n.infoDeleteAllButton),
             ),
             const SizedBox(height: 16),
           ],
@@ -166,45 +172,36 @@ class PhotoGuideScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Hướng dẫn chụp ảnh')),
+      appBar: AppBar(title: Text(l10n.infoPhotoGuideTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
+        children: [
           _InfoSection(
             icon: LucideIcons.sun,
-            title: 'Ánh sáng tự nhiên, đều',
-            body:
-                'Đứng đối diện cửa sổ hoặc nơi sáng đều. Tránh nắng gắt, đèn '
-                'vàng, bóng đổ trên mặt và không dùng đèn flash.',
+            title: l10n.infoPhotoLightTitle,
+            body: l10n.infoPhotoLightBody,
           ),
           _InfoSection(
             icon: LucideIcons.scanFace,
-            title: 'Mặt chiếm phần lớn khung hình',
-            body:
-                'Giữ máy cách mặt khoảng một gang tay rưỡi, nhìn thẳng, để '
-                'toàn bộ khuôn mặt nằm trong ảnh và nét.',
+            title: l10n.infoPhotoFramingTitle,
+            body: l10n.infoPhotoFramingBody,
           ),
           _InfoSection(
             icon: LucideIcons.droplet,
-            title: 'Da mộc, sạch',
-            body:
-                'Rửa mặt, không trang điểm, tháo kính và vén tóc khỏi trán, má '
-                'để AI nhìn rõ bề mặt da.',
+            title: l10n.infoPhotoBareSkinTitle,
+            body: l10n.infoPhotoBareSkinBody,
           ),
           _InfoSection(
             icon: LucideIcons.imageOff,
-            title: 'Không dùng bộ lọc',
-            body:
-                'Tắt chế độ làm đẹp và bộ lọc của máy ảnh; ảnh đã chỉnh sửa sẽ '
-                'cho kết quả sai lệch.',
+            title: l10n.infoPhotoNoFilterTitle,
+            body: l10n.infoPhotoNoFilterBody,
           ),
           _InfoSection(
             icon: LucideIcons.history,
-            title: 'Chụp giống nhau mỗi lần',
-            body:
-                'Để so sánh theo thời gian có ý nghĩa, hãy chụp cùng vị trí, '
-                'cùng thời điểm trong ngày và cùng điều kiện ánh sáng.',
+            title: l10n.infoPhotoConsistentTitle,
+            body: l10n.infoPhotoConsistentBody,
           ),
         ],
       ),
@@ -217,38 +214,31 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Về ứng dụng')),
+      appBar: AppBar(title: Text(l10n.infoAboutTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
+        children: [
           _InfoSection(
-            icon: LucideIcons.sparkles,
+            leading: const AppLogo(size: 40),
             title: AppConfig.appName,
-            body:
-                'Ứng dụng dùng mô hình thị giác máy tính để phát hiện và đếm '
-                'các vùng da có dấu hiệu: da sạm, đồi mồi, lão hóa, lỗ chân '
-                'lông to, mao mạch, mụn trứng cá, nám và tàn nhang.',
+            body: l10n.infoAboutAppBody,
           ),
           _InfoSection(
             icon: LucideIcons.barChart3,
-            title: 'Điểm da được tính thế nào',
-            body:
-                'Điểm bắt đầu từ 100 và giảm dần theo số vùng được phát hiện '
-                'trong ảnh. Điểm phụ thuộc vào ánh sáng và góc chụp, nên hãy '
-                'so sánh giữa các ảnh chụp trong điều kiện giống nhau.',
+            title: l10n.infoAboutScoreTitle,
+            body: l10n.infoAboutScoreBody,
           ),
           _InfoSection(
             icon: LucideIcons.building,
-            title: 'Nhà phát triển',
+            title: l10n.infoAboutDeveloperTitle,
             body: '${AppConfig.companyName}\n${AppConfig.companyWebsite}',
           ),
           _InfoSection(
             icon: LucideIcons.stethoscope,
-            title: 'Không phải thiết bị y tế',
-            body:
-                '${MedicalDisclaimer.text} Nếu bạn lo lắng về một vùng da, '
-                'hoặc thấy nốt, đốm thay đổi nhanh, hãy đi khám.',
+            title: l10n.infoAboutNotMedicalTitle,
+            body: l10n.infoAboutNotMedicalBody(l10n.commonMedicalDisclaimer),
           ),
         ],
       ),

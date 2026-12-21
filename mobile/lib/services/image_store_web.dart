@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import '../l10n/l10n.dart';
 import 'image_export_error.dart';
 
 export 'image_export_error.dart';
@@ -28,7 +29,12 @@ class ImageStore {
   }) async {
     final bytes = _memory[key];
     if (bytes == null) {
-      throw const ImageExportException('Ảnh không còn trong phiên này.');
+      throw ImageExportException(
+        AppLang.t(
+          'Ảnh không còn trong phiên này.',
+          'This photo is no longer available in this session.',
+        ),
+      );
     }
     final blob = web.Blob(
       [bytes.toJS].toJS,

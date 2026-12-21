@@ -6,3 +6,11 @@ gunicorn>=21.2
 pillow>=10.1
 numpy
 opencv-python-headless
+# Tài khoản + lịch sử (accounts.py)
+sqlalchemy>=2.0,<3
+psycopg[binary]>=3.1,<4
+# Đăng nhập Google: kiểm tra chữ ký ID token
+google-auth>=2.30,<3
+requests>=2.31
+# License iClever: kiểm chữ ký Ed25519 của giấy phép (license_gate.py)
+cryptography>=42

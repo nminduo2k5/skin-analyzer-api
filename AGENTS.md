@@ -19,7 +19,7 @@ Khi checkout repo ở máy khác không có các thư mục trên, file này v�
 | Phần | Công nghệ |
 |---|---|
 | `mobile/` | Flutter 3.38.5 / Dart 3.10, Android + iOS, state bằng ChangeNotifier + InheritedWidget (`AppScope`), SQLite (`sqflite`), ảnh lưu tệp qua `ImageStore` |
-| `server/` | Python, Flask + ultralytics YOLO (mô hình `model-v2`: YOLO26x), gunicorn |
+| `server/` | Python, Flask + ultralytics (4 mô hình gộp, xem README), gunicorn; tài khoản + lịch sử: SQLAlchemy + PostgreSQL (`accounts.py`, SQLite khi chạy thử) |
 | `landing/` | HTML/CSS tĩnh |
 | CI | GitHub Actions: format, analyze, test Flutter + pytest |
 
@@ -45,6 +45,7 @@ Thay đổi native/plugin: chạy thêm `flutter build apk --release` (cần JDK
 - Task lớn: theo `TASK_EXECUTION_WORKFLOW.md`, lưu tài liệu task tại `docs/tasks/TASK-xxx-slug/`.
 - Cập nhật `docs/TASKS.md` và `docs/PROGRESS.md` sau mỗi việc; chỉ ghi DONE khi đã kiểm chứng.
 - Báo cáo bằng tiếng Việt; code, tên file bằng tiếng Anh.
+- App có 2 ngôn ngữ (Việt, Anh). Chữ hiển thị trong widget đặt ở `mobile/lib/l10n/app_vi.arb` + `app_en.arb` (cùng khoá), dùng `context.l10n.<khoá>`; dữ liệu tĩnh/dịch vụ không có context dùng `AppLang.t(vi, en)`. Sửa ARB xong chạy `flutter gen-l10n` (build/pub get cũng tự chạy). Test ghim tiếng Việt qua `app_locale`.
 
 ## Tài liệu
 

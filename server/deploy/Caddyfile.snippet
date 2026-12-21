@@ -1,0 +1,14 @@
+	# --- Clever Skincare API: đặt TRƯỚC phần phục vụ landing trong khối clever-skincare.iclever.vn ---
+	@api path /health /analyze /auth/* /me /me/* /history /history/*
+	handle @api {
+		request_body {
+			max_size 15MB
+		}
+		reverse_proxy 127.0.0.1:5100
+	}
+
+	# Phần landing đang có (root + file_server) bọc trong handle { } như sau:
+	# handle {
+	# 	root * <giữ nguyên đường dẫn đang có>
+	# 	file_server
+	# }

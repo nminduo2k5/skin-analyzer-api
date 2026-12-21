@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/l10n.dart';
+
 /// Cài đặt và hồ sơ người dùng, lưu ngay trên thiết bị.
 class AppPrefs extends ChangeNotifier {
   AppPrefs._(this._prefs);
@@ -9,6 +11,7 @@ class AppPrefs extends ChangeNotifier {
   static const _kName = 'profile_name';
   static const _kSkinType = 'profile_skin_type';
   static const _kBirthYear = 'profile_birth_year';
+  static const _kLocale = 'app_locale';
 
   static const List<String> skinTypes = [
     'Da thường',
@@ -17,6 +20,22 @@ class AppPrefs extends ChangeNotifier {
     'Da hỗn hợp',
     'Da nhạy cảm',
   ];
+
+  static const List<String> _skinTypesEn = [
+    'Normal skin',
+    'Dry skin',
+    'Oily skin',
+    'Combination skin',
+    'Sensitive skin',
+  ];
+
+  /// Tên loại da để hiển thị. [stored] là giá trị đã lưu (luôn là chuỗi
+  /// tiếng Việt trong [skinTypes]); giá trị lạ thì trả nguyên văn.
+  static String skinTypeLabel(String stored) {
+    if (!AppLang.isEn) return stored;
+    final i = skinTypes.indexOf(stored);
+    return i < 0 ? stored : _skinTypesEn[i];
+  }
 
   final SharedPreferences _prefs;
 
@@ -36,6 +55,18 @@ class AppPrefs extends ChangeNotifier {
     if (year == null) return null;
     final age = DateTime.now().year - year;
     return age >= 0 && age < 130 ? age : null;
+  }
+
+  /// Ngôn ngữ người dùng chọn: 'vi', 'en', hoặc null = theo ngôn ngữ máy.
+  String? get localeCode => _prefs.getString(_kLocale);
+
+  Future<void> setLocaleCode(String? code) async {
+    if (code == null) {
+      await _prefs.remove(_kLocale);
+    } else {
+      await _prefs.setString(_kLocale, code);
+    }
+    notifyListeners();
   }
 
   Future<void> acceptConsent() async {
