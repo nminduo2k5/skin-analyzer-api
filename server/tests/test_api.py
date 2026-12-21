@@ -110,6 +110,7 @@ def test_health(client):
     assert body["conf_threshold"] == pytest.approx(0.10)
     assert body["image_size"] == 640
     assert body["database"] == "ok"
+    assert body["license"]["required"] is False
 
 
 def test_predict_uses_configured_threshold(client):

@@ -22,6 +22,9 @@ Biến môi trường:
                     thì tắt CORS (ứng dụng di động không cần CORS).
   DATABASE_URL      cơ sở dữ liệu tài khoản + lịch sử (PostgreSQL khi phát hành).
                     Xem accounts.py.
+  LICENSE_REQUIRED, LICENSE_PRODUCT_ID, LICENSE_PUBLIC_KEY
+                    kiểm license iClever trước khi phân tích (mặc định tắt).
+                    Xem license_gate.py.
 """
 
 import base64
@@ -35,6 +38,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 import ultralytics
 
 import accounts
+import license_gate
 from ultralytics import YOLO
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -219,6 +223,7 @@ def _too_large(_):
 
 
 @app.route("/analyze", methods=["POST"])
+@license_gate.require_license
 def analyze():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get("image"), str):
@@ -284,6 +289,7 @@ def health():
             "conf_threshold": CONF_THRESHOLD,
             "image_size": IMAGE_SIZE,
             "database": accounts.status(),
+            "license": license_gate.status(),
         }
     )
 
